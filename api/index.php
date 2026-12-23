@@ -118,6 +118,69 @@ function generateUuidV4(): string
     return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
 }
 
+function getClientIp(): string
+{
+    $candidates = [];
+    if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+        $parts = explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR']);
+        $candidates[] = trim($parts[0]);
+    }
+    if (!empty($_SERVER['REMOTE_ADDR'])) {
+        $candidates[] = trim((string)$_SERVER['REMOTE_ADDR']);
+    }
+    foreach ($candidates as $ip) {
+        if (filter_var($ip, FILTER_VALIDATE_IP)) {
+            return $ip;
+        }
+    }
+    return 'unknown';
+}
+
+function enforceRateLimit(string $bucket, int $maxRequests, int $windowSeconds): void
+{
+    $tmpDir = @sys_get_temp_dir();
+    if (!is_string($tmpDir) || $tmpDir === '' || !@is_dir($tmpDir) || !@is_writable($tmpDir)) {
+        return;
+    }
+    $ip = getClientIp();
+    $file = $tmpDir . DIRECTORY_SEPARATOR . 'geocimet_rl_' . md5($bucket . '|' . $ip) . '.json';
+    $now = time();
+    $cutoff = $now - $windowSeconds;
+
+    $timestamps = [];
+    if (@is_file($file)) {
+        $raw = @file_get_contents($file);
+        if (is_string($raw) && $raw !== '') {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                foreach ($decoded as $ts) {
+                    if (is_int($ts) && $ts >= $cutoff) {
+                        $timestamps[] = $ts;
+                    }
+                }
+            }
+        }
+    }
+
+    if (count($timestamps) >= $maxRequests) {
+        header('Retry-After: ' . $windowSeconds);
+        respond(429, ['error' => 'Trop de requêtes envoyées depuis votre appareil. Veuillez patienter quelques minutes.']);
+    }
+
+    $timestamps[] = $now;
+    @file_put_contents($file, json_encode($timestamps), LOCK_EX);
+}
+
+function checkHoneypot(array $data): void
+{
+    $hpFields = ['_hp', 'website'];
+    foreach ($hpFields as $field) {
+        if (isset($data[$field]) && is_string($data[$field]) && trim($data[$field]) !== '') {
+            respond(400, ['error' => 'Requête rejetée.']);
+        }
+    }
+}
+
 function getJsonBody(): array
 {
     $contentType = strtolower($_SERVER['CONTENT_TYPE'] ?? '');
@@ -723,6 +786,9 @@ if ($action === 'upload') {
     if ($method !== 'POST') {
         respond(405, ['error' => 'Méthode non autorisée. Utilisez POST.']);
     }
+    if (getAuthenticatedAdmin() === null) {
+        enforceRateLimit('upload', 20, 600);
+    }
     $result = handleImageUpload('image');
     respond(201, $result);
 }
@@ -815,6 +881,38 @@ if ($action === 'diagnostic') {
                     ? 'Toutes les tables requises sont présentes (' . count(TABLE_SCHEMAS) . '/10).'
                     : 'Importez mysql_schema.sql — tables manquantes : ' . implode(', ', $missing),
                 'latencyMs' => (int)round((microtime(true) - $t1) * 1000),
+            ];
+
+            $tCol = microtime(true);
+            $missingCols = [];
+            foreach (TABLE_SCHEMAS as $tbl => $tblSchema) {
+                if (!in_array(strtolower($tbl), $existingTables, true)) {
+                    continue;
+                }
+                $colStmt = $pdo->query('SHOW COLUMNS FROM `' . $tbl . '`');
+                $existingCols = [];
+                if ($colStmt !== false) {
+                    foreach ($colStmt->fetchAll(PDO::FETCH_COLUMN) as $cName) {
+                        $existingCols[strtolower((string)$cName)] = true;
+                    }
+                }
+                foreach (array_keys($tblSchema['columns']) as $expectedCol) {
+                    if (!isset($existingCols[strtolower($expectedCol)])) {
+                        $missingCols[] = $tbl . '.' . $expectedCol;
+                    }
+                }
+            }
+            $colsOk = empty($missingCols);
+            if (!$colsOk) {
+                $allOk = false;
+            }
+            $steps[] = [
+                'name' => 'Vérification des colonnes MySQL',
+                'passed' => $colsOk,
+                'detail' => $colsOk
+                    ? 'Toutes les colonnes attendues par l’API sont présentes.'
+                    : 'Importez mysql_upgrade_schema.sql — colonnes manquantes : ' . implode(', ', $missingCols),
+                'latencyMs' => (int)round((microtime(true) - $tCol) * 1000),
             ];
 
             $t2 = microtime(true);
@@ -1006,6 +1104,11 @@ try {
 
             $data = getJsonBody();
 
+            if (!$isAdmin) {
+                enforceRateLimit('post_' . $table, 12, 600);
+                checkHoneypot($data);
+            }
+
             // Gestion éventuelle d'une image uploadée dans la même requête multipart
             if (!empty($_FILES['image']) || !empty($_FILES['file'])) {
                 $uploadRes = handleImageUpload('image');
@@ -1016,14 +1119,30 @@ try {
 
             // Règles métier serveur pour les soumissions publiques
             if ($table === 'tombes' && !$isAdmin) {
+                $requestedStatut = strtolower(trim((string)($data['statut'] ?? '')));
+                $isUnnamed = ($requestedStatut === 'non_identifiee')
+                    || !empty($data['non_identifiee'])
+                    || !empty($data['nonIdentifiee']);
                 $data['statut'] = 'en_attente';
                 $nom = trim((string)($data['nom'] ?? $data['nom_fr'] ?? $data['nom_ar'] ?? ''));
                 $prenom = trim((string)($data['prenom'] ?? $data['prenom_fr'] ?? $data['prenom_ar'] ?? ''));
-                if ($nom === '' && $prenom === '') {
-                    respond(400, ['error' => 'Le nom ou prénom est requis.']);
+                if ($isUnnamed) {
+                    if ($nom === '') {
+                        $data['nom'] = 'Tombe sans nom';
+                    }
+                    if ($prenom === '') {
+                        $data['prenom'] = 'Non identifiée';
+                    }
+                } elseif ($nom === '' && $prenom === '') {
+                    respond(400, ['error' => 'Le nom ou prénom est requis (ou marquez la fiche comme tombe sans nom).']);
                 }
                 if (!isset($data['latitude'], $data['longitude']) || !is_numeric($data['latitude']) || !is_numeric($data['longitude'])) {
                     respond(400, ['error' => 'Coordonnées GPS valides requises.']);
+                }
+                $latVal = (float)$data['latitude'];
+                $lngVal = (float)$data['longitude'];
+                if ($latVal < -90.0 || $latVal > 90.0 || $lngVal < -180.0 || $lngVal > 180.0) {
+                    respond(400, ['error' => 'Coordonnées GPS hors limites.']);
                 }
             }
             if ($table === 'admin_messages') {

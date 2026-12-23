@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
-import { Check, Copy, Download, Printer, QrCode, Share2, X } from 'lucide-react';
+import { Check, Copy, Download, FileText, PlayCircle, Printer, QrCode, Share2, X } from 'lucide-react';
 import { ORAN_MUSLIM_CEMETERIES } from '../data/oranCemeteries.ts';
 import { useI18n } from '../lib/i18n.tsx';
 
@@ -394,6 +394,27 @@ export function AppQrModal({
               <span>{isAr ? 'مشاركة التطبيق' : 'Partager'}</span>
             </button>
           )}
+        </div>
+
+        {/* Ready-to-share media kit */}
+        <div className="pt-3 border-t border-[#E4E2DC] flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs">
+          <a
+            href="/flyer-fr-ar.pdf"
+            download="flyer-geocimetiere-fr-ar.pdf"
+            className="inline-flex items-center gap-1.5 text-[#14532D] font-semibold hover:underline"
+          >
+            <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{isAr ? 'مطوية A4 (PDF)' : 'Flyer A4 FR/AR (PDF)'}</span>
+          </a>
+          <span aria-hidden="true" className="text-[#D4D0C5]">·</span>
+          <a
+            href="/demo-guide.mp4"
+            download="demo-guide-geocimetiere.mp4"
+            className="inline-flex items-center gap-1.5 text-[#14532D] font-semibold hover:underline"
+          >
+            <PlayCircle className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{isAr ? 'فيديو الدليل (MP4)' : 'Vidéo démo (MP4)'}</span>
+          </a>
         </div>
       </div>
     </div>

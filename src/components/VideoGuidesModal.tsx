@@ -258,6 +258,24 @@ export function VideoGuidesModal({ isOpen, onClose, initialTab = 'contribute' }:
             <ChevronRight className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
+
+        <div className="px-5 py-2.5 bg-white border-t border-[#E4E2DC] flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs">
+          <a
+            href="/demo-guide.mp4"
+            download="demo-guide-geocimetiere.mp4"
+            className="text-[#14532D] font-semibold hover:underline"
+          >
+            {lang === 'ar' ? 'تحميل فيديو الدليل الكامل (MP4 · 38ث)' : 'Télécharger la vidéo démo complète (MP4 · 38 s)'}
+          </a>
+          <span aria-hidden="true" className="text-[#D4D0C5]">·</span>
+          <a
+            href="/flyer-fr-ar.pdf"
+            download="flyer-geocimetiere-fr-ar.pdf"
+            className="text-[#14532D] font-semibold hover:underline"
+          >
+            {lang === 'ar' ? 'مطوية FR/AR (PDF)' : 'Flyer A4 FR/AR (PDF)'}
+          </a>
+        </div>
       </div>
     </div>
   );

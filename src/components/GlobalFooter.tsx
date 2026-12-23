@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Heart, Info, QrCode, ShieldCheck, X } from 'lucide-react';
+import { Download, FileText, Heart, Info, PlayCircle, QrCode, ShieldCheck, X } from 'lucide-react';
 import { useI18n } from '../lib/i18n.tsx';
 
 interface GlobalFooterProps {
@@ -11,6 +11,8 @@ export function GlobalFooter({ onOpenQr }: GlobalFooterProps) {
   const isAr = lang === 'ar';
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [termsModalOpen, setTermsModalOpen] = useState(false);
+  const [videoModalOpen, setVideoModalOpen] = useState(false);
+  const [flyerModalOpen, setFlyerModalOpen] = useState(false);
 
   return (
     <>
@@ -39,6 +41,24 @@ export function GlobalFooter({ onOpenQr }: GlobalFooterProps) {
                 <span>{isAr ? 'رمز QR للتطبيق' : 'QR Code de l’app'}</span>
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => setVideoModalOpen(true)}
+              className="px-3 py-1.5 bg-[#F7F6F2] hover:bg-[#EFECE6] border border-[#D4D0C5] text-[#18181B] font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <PlayCircle className="w-3.5 h-3.5 text-[#14532D]" aria-hidden="true" />
+              <span>{isAr ? 'فيديو الدليل' : 'Vidéo démo'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFlyerModalOpen(true)}
+              className="px-3 py-1.5 bg-[#F7F6F2] hover:bg-[#EFECE6] border border-[#D4D0C5] text-[#18181B] font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5 text-[#14532D]" aria-hidden="true" />
+              <span>{isAr ? 'مطوية FR/AR' : 'Flyer FR/AR'}</span>
+            </button>
 
             <button
               type="button"
@@ -173,6 +193,151 @@ export function GlobalFooter({ onOpenQr }: GlobalFooterProps) {
               >
                 {isAr ? 'فهمت، شكراً' : 'Compris, merci'}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Demo Guide Video Modal */}
+      {videoModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="demo-video-modal-title"
+          className="fixed inset-0 z-[1000] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setVideoModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-[#E4E2DC] shadow-2xl max-w-3xl w-full p-5 sm:p-6 relative space-y-4 max-h-[92vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setVideoModalOpen(false)}
+              className="absolute top-4 end-4 p-2 text-[#52525B] hover:text-[#18181B] hover:bg-[#F4F3EE] rounded-xl cursor-pointer"
+              aria-label={isAr ? 'إغلاق' : 'Fermer'}
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
+
+            <div className="pe-10">
+              <h2 id="demo-video-modal-title" className="font-display text-lg sm:text-xl font-semibold text-[#18181B]">
+                {isAr ? 'فيديو الدليل التوضيحي للتطبيق' : 'Guide vidéo de démonstration (FR / AR)'}
+              </h2>
+              <p className="text-xs text-[#52525B] mt-0.5">
+                {isAr
+                  ? 'عرض عملي حقيقي للبحث، الخريطة، المساهمة ورمز QR (38 ثانية)'
+                  : 'Démonstration réelle de la recherche, carte satellite, arabe RTL, contribution GPS et QR Code (38 s).'}
+              </p>
+            </div>
+
+            <div className="rounded-xl overflow-hidden border border-[#E4E2DC] bg-[#0F3F22]">
+              <video
+                src="/demo-guide.mp4"
+                controls
+                playsInline
+                preload="metadata"
+                className="w-full aspect-video block"
+              >
+                {isAr
+                  ? 'متصفحك لا يدعم تشغيل الفيديو.'
+                  : 'Votre navigateur ne prend pas en charge la lecture vidéo.'}
+              </video>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setVideoModalOpen(false);
+                  setFlyerModalOpen(true);
+                }}
+                className="px-3.5 py-2 bg-[#F7F6F2] hover:bg-[#EFECE6] border border-[#D4D0C5] text-[#18181B] text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <FileText className="w-4 h-4 text-[#14532D]" aria-hidden="true" />
+                <span>{isAr ? 'عرض المطوية FR/AR' : 'Voir le flyer FR/AR'}</span>
+              </button>
+
+              <a
+                href="/demo-guide.mp4"
+                download="demo-guide-geocimetiere.mp4"
+                className="px-4 py-2 bg-[#14532D] hover:bg-[#166534] text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                <span>{isAr ? 'تحميل الفيديو (MP4)' : 'Télécharger la vidéo (MP4)'}</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bilingual FR/AR Flyer Modal */}
+      {flyerModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="flyer-modal-title"
+          className="fixed inset-0 z-[1000] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setFlyerModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-[#E4E2DC] shadow-2xl max-w-2xl w-full p-5 sm:p-6 relative space-y-4 max-h-[92vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setFlyerModalOpen(false)}
+              className="absolute top-4 end-4 p-2 text-[#52525B] hover:text-[#18181B] hover:bg-[#F4F3EE] rounded-xl cursor-pointer"
+              aria-label={isAr ? 'إغلاق' : 'Fermer'}
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
+
+            <div className="pe-10">
+              <h2 id="flyer-modal-title" className="font-display text-lg sm:text-xl font-semibold text-[#18181B]">
+                {isAr ? 'مطوية التطبيق ثنائية اللغة (A4)' : 'Flyer imprimable A4 (Français / Arabe)'}
+              </h2>
+              <p className="text-xs text-[#52525B] mt-0.5">
+                {isAr
+                  ? 'جاهزة للطباعة أو المشاركة عبر واتساب وفيسبوك مع رمز QR حقيقي.'
+                  : 'Prêt à imprimer pour les entrées des cimetières et mosquées ou à partager sur WhatsApp.'}
+              </p>
+            </div>
+
+            <div className="rounded-xl overflow-hidden border border-[#D4D0C5] bg-[#F7F6F2] flex justify-center p-2">
+              <img
+                src="/flyer-fr-ar.png"
+                alt={isAr ? 'مطوية جيو مقبرة ثنائية اللغة' : 'Flyer FR/AR Geo-Cimetière'}
+                className="w-full max-w-[420px] h-auto rounded-lg border border-[#E4E2DC] block"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 pt-1">
+              <a
+                href="/flyer-fr-ar.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 py-2 bg-[#F7F6F2] hover:bg-[#EFECE6] border border-[#D4D0C5] text-[#18181B] text-xs font-semibold rounded-lg inline-flex items-center gap-1.5"
+              >
+                <FileText className="w-4 h-4 text-[#14532D]" aria-hidden="true" />
+                <span>{isAr ? 'نسخة للطباعة' : 'Version imprimable'}</span>
+              </a>
+              <a
+                href="/flyer-fr-ar.png"
+                download="flyer-geocimetiere-fr-ar.png"
+                className="px-3.5 py-2 bg-[#18181B] hover:bg-[#27272A] text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5"
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                <span>{isAr ? 'تحميل PNG' : 'Télécharger PNG'}</span>
+              </a>
+              <a
+                href="/flyer-fr-ar.pdf"
+                download="flyer-geocimetiere-fr-ar.pdf"
+                className="px-4 py-2 bg-[#14532D] hover:bg-[#166534] text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5"
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                <span>{isAr ? 'تحميل PDF (A4)' : 'Télécharger PDF (A4)'}</span>
+              </a>
             </div>
           </div>
         </div>

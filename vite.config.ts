@@ -56,12 +56,20 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: [
+            '**/assets/aistudio/**',
+            '**/flyer-fr-ar.*',
+            '**/demo-guide.mp4',
+            '**/assets/flyer-hero.jpg',
+          ],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [
             /^\/api\//,
             /^\/uploads\//,
             /^\/~[^/]+\/api\//,
             /^\/~[^/]+\/uploads\//,
+            /^\/flyer-fr-ar\.(html|pdf|png)$/i,
+            /^\/demo-guide\.mp4$/i,
           ],
           runtimeCaching: [
             {

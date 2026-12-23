@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flyer FR/AR — Geo-Cimetière · جيو مقبرة</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Public+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #f7f6f2;
+        --paper: #ffffff;
+        --forest: #14532d;
+        --forest-deep: #0f3f22;
+        --ink: #18181b;
+        --muted: #52525b;
+        --subtle: #71717a;
+        --border: #d4d0c5;
+        --hairline: #e4e2dc;
+        --gold: #fde047;
+        --font-display: 'Fraunces', Georgia, 'DejaVu Serif', serif;
+        --font-sans: 'Public Sans', 'DejaVu Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        --font-ar: 'IBM Plex Sans Arabic', 'Noto Kufi Arabic', 'Noto Sans Arabic', sans-serif;
+        --font-mono: 'IBM Plex Mono', 'DejaVu Sans Mono', ui-monospace, monospace;
+      }
+
+      body {
+        background: #e8e6df;
+        color: var(--ink);
+        font-family: var(--font-sans);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px 12px 36px;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .toolbar {
+        width: 210mm;
+        max-width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+        padding: 10px 16px;
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        font-size: 13px;
+      }
+
+      .toolbar a,
+      .toolbar button {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 12.5px;
+        font-weight: 600;
+        padding: 7px 14px;
+        border-radius: 7px;
+        cursor: pointer;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .toolbar button.primary {
+        background: var(--forest);
+        border-color: var(--forest);
+        color: #ffffff;
+      }
+
+      .toolbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      /* Exact A4 Portrait canvas: 210mm × 297mm */
+      .sheet {
+        width: 210mm;
+        height: 297mm;
+        background: var(--bg);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 22px 60px rgba(24, 24, 27, 0.18);
+        position: relative;
+      }
+
+      /* Editorial Hero */
+      .hero {
+        position: relative;
+        height: 68mm;
+        width: 100%;
+        overflow: hidden;
+        background: var(--forest-deep);
+        color: #ffffff;
+        flex-shrink: 0;
+      }
+
+      .hero-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 45%;
+        display: block;
+      }
+
+      .hero-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          180deg,
+          rgba(15, 63, 34, 0.78) 0%,
+          rgba(15, 63, 34, 0.62) 45%,
+          rgba(15, 63, 34, 0.92) 100%
+        );
+      }
+
+      .hero-content {
+        position: relative;
+        z-index: 2;
+        height: 100%;
+        padding: 8mm 11mm 7mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .hero-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .brand-mark {
+        width: 38px;
+        height: 38px;
+        flex-shrink: 0;
+      }
+
+      .brand-text {
+        font-family: var(--font-display);
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: #ffffff;
+      }
+
+      .brand-meta {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.88);
+        letter-spacing: 0.02em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .brand-meta .ar-inline {
+        font-family: var(--font-ar);
+        font-weight: 600;
+        direction: rtl;
+      }
+
+      .hero-titles {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .hero-title-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .hero-title-fr {
+        font-family: var(--font-display);
+        font-size: 34px;
+        line-height: 1.08;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+      }
+
+      .hero-title-ar {
+        font-family: var(--font-ar);
+        font-size: 33px;
+        line-height: 1.25;
+        font-weight: 700;
+        direction: rtl;
+        color: #ffffff;
+        white-space: nowrap;
+      }
+
+      .hero-sub-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(255, 255, 255, 0.28);
+      }
+
+      .hero-sub-fr {
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: rgba(255, 255, 255, 0.94);
+        font-weight: 500;
+      }
+
+      .hero-sub-ar {
+        font-family: var(--font-ar);
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: rgba(255, 255, 255, 0.96);
+        font-weight: 500;
+        direction: rtl;
+        text-align: right;
+      }
+
+      /* Main body */
+      .body {
+        flex: 1;
+        min-height: 0;
+        padding: 6mm 11mm 5mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 3.5mm;
+      }
+
+      /* Utility meta line */
+      .utility-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 2.5mm;
+        border-bottom: 1px solid var(--border);
+        font-size: 10px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      .utility-line .ar {
+        font-family: var(--font-ar);
+        font-size: 11.5px;
+        direction: rtl;
+        color: var(--forest);
+      }
+
+      /* Bilingual 4-step guide */
+      .features-grid {
+        display: grid;
+        grid-template-columns: 1fr 1px 1fr;
+        gap: 0 7mm;
+      }
+
+      .divider-v {
+        background: var(--border);
+        width: 1px;
+        height: 100%;
+      }
+
+      .col-head {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: var(--forest);
+        padding-bottom: 2mm;
+        border-bottom: 1px solid var(--hairline);
+        margin-bottom: 2.5mm;
+      }
+
+      .col-ar {
+        direction: rtl;
+        text-align: right;
+        font-family: var(--font-ar);
+      }
+
+      .col-ar .col-head {
+        letter-spacing: 0;
+        font-size: 11.5px;
+      }
+
+      .step-list {
+        display: flex;
+        flex-direction: column;
+        gap: 2.6mm;
+      }
+
+      .step {
+        display: flex;
+        flex-direction: column;
+        gap: 1mm;
+        padding-bottom: 2.5mm;
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .step:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+
+      .step-title {
+        display: flex;
+        align-items: baseline;
+        gap: 7px;
+        font-size: 12.8px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      .step-num {
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--forest);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .step-desc {
+        font-size: 10.4px;
+        line-height: 1.44;
+        color: var(--muted);
+      }
+
+      .col-ar .step-title {
+        font-size: 13.5px;
+      }
+
+      .col-ar .step-desc {
+        font-size: 11px;
+        line-height: 1.5;
+      }
+
+      /* 8 Cemeteries directory strip */
+      .cemeteries {
+        background: var(--paper);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 3.4mm 5mm;
+      }
+
+      .cem-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 2.2mm;
+        padding-bottom: 1.8mm;
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .cem-head-fr {
+        font-size: 10.5px;
+        font-weight: 700;
+        color: var(--forest);
+      }
+
+      .cem-head-ar {
+        font-family: var(--font-ar);
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--forest);
+        direction: rtl;
+      }
+
+      .cem-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 2mm 4mm;
+      }
+
+      .cem-item {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+
+      .cem-fr {
+        font-size: 9.8px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      .cem-ar {
+        font-family: var(--font-ar);
+        font-size: 10px;
+        color: var(--muted);
+        direction: rtl;
+        text-align: left;
+      }
+
+      /* Focal Scan Card */
+      .scan-card {
+        background: var(--paper);
+        border: 1.5px solid var(--forest);
+        border-radius: 12px;
+        padding: 4mm 6mm;
+        display: grid;
+        grid-template-columns: 38mm 1fr;
+        gap: 6mm;
+        align-items: center;
+      }
+
+      .qr-box {
+        width: 38mm;
+        height: 38mm;
+        padding: 1.8mm;
+        background: #ffffff;
+        border: 1px solid var(--hairline);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .qr-box img {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .scan-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 3mm;
+      }
+
+      .scan-title-fr {
+        font-family: var(--font-display);
+        font-size: 19px;
+        font-weight: 700;
+        color: var(--ink);
+        line-height: 1.2;
+      }
+
+      .scan-title-ar {
+        font-family: var(--font-ar);
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--forest);
+        direction: rtl;
+        text-align: right;
+        line-height: 1.3;
+      }
+
+      .scan-url-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        padding: 2.2mm 3.5mm;
+      }
+
+      .scan-url {
+        font-family: var(--font-mono);
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--forest);
+        letter-spacing: -0.01em;
+      }
+
+      .scan-free {
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      .scan-notes {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 9.8px;
+        color: var(--muted);
+      }
+
+      .scan-notes .ar {
+        font-family: var(--font-ar);
+        font-size: 10.6px;
+        direction: rtl;
+      }
+
+      /* Footer */
+      .footer {
+        background: var(--forest);
+        color: #ffffff;
+        padding: 4.5mm 12mm;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .footer-fr {
+        font-size: 9.8px;
+        line-height: 1.45;
+        color: rgba(255, 255, 255, 0.92);
+      }
+
+      .footer-ar {
+        font-family: var(--font-ar);
+        font-size: 11px;
+        line-height: 1.5;
+        color: #ffffff;
+        direction: rtl;
+        text-align: right;
+        font-weight: 500;
+      }
+
+      .footer-gold {
+        color: var(--gold);
+        font-weight: 700;
+      }
+
+      @media print {
+        body {
+          background: #ffffff;
+          padding: 0;
+          margin: 0;
+        }
+        .no-print {
+          display: none !important;
+        }
+        .sheet {
+          box-shadow: none;
+          width: 210mm;
+          height: 297mm;
+        }
+      }
+
+      body.capture-mode {
+        padding: 0;
+        margin: 0;
+        background: #f7f6f2;
+      }
+      body.capture-mode .no-print {
+        display: none !important;
+      }
+      body.capture-mode .sheet {
+        box-shadow: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar no-print">
+      <div><strong>Flyer A4 Bilingue FR / AR</strong> · Geo-Cimetière</div>
+      <div class="toolbar-actions">
+        <a href="./flyer-fr-ar.png" download="flyer-geocimetiere-fr-ar.png">Télécharger PNG</a>
+        <a href="./flyer-fr-ar.pdf" download="flyer-geocimetiere-fr-ar.pdf">Télécharger PDF</a>
+        <a href="./demo-guide.mp4" download="demo-guide-geocimetiere.mp4">Vidéo démo (MP4)</a>
+        <button type="button" class="primary" onclick="window.print()">Imprimer A4</button>
+      </div>
+    </div>
+
+    <main class="sheet" role="document">
+      <!-- Editorial Hero -->
+      <section class="hero">
+        <img class="hero-img" src="./assets/flyer-hero.jpg" alt="Allée arborée d'un cimetière méditerranéen au coucher du soleil" />
+        <div class="hero-scrim"></div>
+        <div class="hero-content">
+          <div class="hero-top">
+            <div class="brand">
+              <svg class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true">
+                <rect width="512" height="512" rx="112" fill="#14532D" stroke="#F7F6F2" stroke-opacity="0.35" stroke-width="18" />
+                <path d="M294 316A108 108 0 0 1 178 164a112 112 0 1 0 152 152c-11 2-24 2-36 0Z" fill="#F7F6F2" />
+                <circle cx="316" cy="186" r="18" fill="#FDE047" />
+              </svg>
+              <span class="brand-text">Mémoire d’Aïn El Beïda · Oran</span>
+            </div>
+            <div class="brand-meta">
+              <span>Service public solidaire</span>
+              <span>·</span>
+              <span class="ar-inline">صدقة جارية · مجاني 100%</span>
+            </div>
+          </div>
+
+          <div class="hero-titles">
+            <div class="hero-title-row">
+              <h1 class="hero-title-fr">Geo-Cimetière</h1>
+              <span class="hero-title-ar" lang="ar" dir="rtl">جيو مقبرة</span>
+            </div>
+            <div class="hero-sub-row">
+              <p class="hero-sub-fr">
+                Retrouver simplement et dignement la sépulture d’un proche, avec carte interactive et guidage GPS à pied.
+              </p>
+              <p class="hero-sub-ar" lang="ar" dir="rtl">
+                اعثر على قبر فقيدك بكل سهولة وكرامة، عبر خريطة تفاعلية وتوجيه دقيق بالمشي ونظام GPS.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Content -->
+      <section class="body">
+        <div class="utility-line">
+          <span>GUIDE RAPIDE · 4 ÉTAPES · FR / AR</span>
+          <span class="ar" lang="ar" dir="rtl">دليل الاستخدام السريع · 4 خطوات بسيطة</span>
+        </div>
+
+        <!-- Two-Column FR / AR Feature Guide -->
+        <div class="features-grid">
+          <div class="col-fr" lang="fr" dir="ltr">
+            <div class="col-head">COMMENT ÇA MARCHE</div>
+            <div class="step-list">
+              <article class="step">
+                <h2 class="step-title">
+                  <span class="step-num">01</span>
+                  <span>Rechercher un défunt</span>
+                </h2>
+                <p class="step-desc">
+                  Tapez un nom, un prénom, un carré ou un secteur. La recherche accepte le français, l’arabe et les variantes phonétiques.
+                </p>
+              </article>
+
+              <article class="step">
+                <h2 class="step-title">
+                  <span class="step-num">02</span>
+                  <span>S’orienter sur la carte</span>
+                </h2>
+                <p class="step-desc">
+                  Visualisez la sépulture sur vue satellite avec les repères clés (entrées, mosquée, parkings, points d’eau) et lancez le guidage à pied.
+                </p>
+              </article>
+
+              <article class="step">
+                <h2 class="step-title">
+                  <span class="step-num">03</span>
+                  <span>Contribuer sur place</span>
+                </h2>
+                <p class="step-desc">
+                  Enrichissez la mémoire collective en ajoutant une tombe grâce au GPS de votre téléphone et à une photo. Chaque fiche est vérifiée par l’équipe bénévole.
+                </p>
+              </article>
+
+              <article class="step">
+                <h2 class="step-title">
+                  <span class="step-num">04</span>
+                  <span>Installer &amp; partager</span>
+                </h2>
+                <p class="step-desc">
+                  Ajoutez l’application à votre écran d’accueil (PWA) pour un accès rapide et hors ligne, et partagez la fiche exacte d’une tombe par QR code ou lien.
+                </p>
+              </article>
+            </div>
+          </div>
+
+          <div class="divider-v" aria-hidden="true"></div>
+
+          <div class="col-ar" lang="ar" dir="rtl">
+            <div class="col-head">طريقة الاستخدام</div>
+            <div class="step-list">
+              <article class="step">
+                <h2 class="step-title">
+                  <span class="step-num">01</span>
+                  <span>البحث عن فقيد</span>
+                </h2>
+                <p class="step-desc">
+                  اكتب اللقب أو الاسم أو رقم المربع أو القطاع. يدعم البحث اللغة العربية والفرنسية والتهجئة الصوتية التقريبية.
+                </p>
+              </article>
+
+              <article class="step">
+                <h2 class="step-title">
+                  <span class="step-num">02</span>
+                  <span>التوجيه عبر الخريطة</span>
+                </h2>
+                <p class="step-desc">
+                  شاهد موقع القبر على صور الأقمار الصناعية مع المعالم الأساسية (المداخل، المسجد، المواقف، نقاط الماء) وابدأ التوجيه سيراً على الأقدام.
+                </p>
+              </article>
+
+              <article class="step">
+                <h2 class="step-title">
+                  <span class="step-num">03</span>
+                  <span>المساهمة من الميدان</span>
+                </h2>
+                <p class="step-desc">
+                  ساهم في إثراء الذاكرة الجماعية بإضافة قبر عبر نظام GPS لهاتفك وصورة، حيث تتم مراجعة كل بطاقة من طرف فريق تطوعي.
+                </p>
+              </article>
+
+              <article class="step">
+                <h2 class="step-title">
+                  <span class="step-num">04</span>
+                  <span>التثبيت والمشاركة</span>
+                </h2>
+                <p class="step-desc">
+                  ثبّت التطبيق على شاشة هاتفك لفتح سريع حتى بدون اتصال بالإنترنت، وشارك الموقع الدقيق لأي قبر عبر رابط أو رمز QR.
+                </p>
+              </article>
+            </div>
+          </div>
+        </div>
+
+        <!-- 8 Cemeteries Strip -->
+        <section class="cemeteries" aria-label="Cimetières couverts à Oran">
+          <div class="cem-head">
+            <span class="cem-head-fr">8 cimetières musulmans · Wilaya d’Oran (31)</span>
+            <span class="cem-head-ar" lang="ar" dir="rtl">8 مقابر إسلامية · ولاية وهران (31)</span>
+          </div>
+          <div class="cem-grid">
+            <div class="cem-item">
+              <span class="cem-fr">Aïn El Beïda</span>
+              <span class="cem-ar" lang="ar" dir="rtl">عين البيضاء</span>
+            </div>
+            <div class="cem-item">
+              <span class="cem-fr">Sidi El Houari</span>
+              <span class="cem-ar" lang="ar" dir="rtl">سيدي الهواري</span>
+            </div>
+            <div class="cem-item">
+              <span class="cem-fr">Sidi Chami</span>
+              <span class="cem-ar" lang="ar" dir="rtl">سيدي الشحمي</span>
+            </div>
+            <div class="cem-item">
+              <span class="cem-fr">Bir El Djir</span>
+              <span class="cem-ar" lang="ar" dir="rtl">بئر الجير</span>
+            </div>
+            <div class="cem-item">
+              <span class="cem-fr">El Kerma</span>
+              <span class="cem-ar" lang="ar" dir="rtl">الكرمة</span>
+            </div>
+            <div class="cem-item">
+              <span class="cem-fr">Es Sénia</span>
+              <span class="cem-ar" lang="ar" dir="rtl">السانية</span>
+            </div>
+            <div class="cem-item">
+              <span class="cem-fr">Mers El Kébir</span>
+              <span class="cem-ar" lang="ar" dir="rtl">المرسى الكبير</span>
+            </div>
+            <div class="cem-item">
+              <span class="cem-fr">Sidi El Bachir</span>
+              <span class="cem-ar" lang="ar" dir="rtl">سيدي البشير</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Focal QR Code Scan Block -->
+        <section class="scan-card" aria-label="Accès rapide par QR code">
+          <div class="qr-box">
+            <img src="./assets/qr-geocimetiere.png" alt="QR Code vers https://geocimetiere.org/" />
+          </div>
+          <div class="scan-copy">
+            <h2 class="scan-title-fr">Scannez pour ouvrir l’application</h2>
+            <p class="scan-title-ar" lang="ar" dir="rtl">امسح الرمز بهاتفك لفتح التطبيق فوراً</p>
+            <div class="scan-url-bar">
+              <span class="scan-url">https://geocimetiere.org</span>
+              <span class="scan-free">Sans inscription · مجاني</span>
+            </div>
+            <div class="scan-notes">
+              <span>Compatible Android, iPhone &amp; PC · Respect de la vie privée (Loi 18-07)</span>
+              <span class="ar" lang="ar" dir="rtl">يعمل على الهاتف والحاسوب</span>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- Respectful Archival Footer -->
+      <footer class="footer">
+        <div class="footer-fr">
+          <strong>Initiative citoyenne bénévole</strong> · 100 % gratuite, sans publicité et à but non lucratif.
+          <br />
+          Affichage conseillé aux entrées des cimetières, mosquées et associations.
+        </div>
+        <div class="footer-ar" lang="ar" dir="rtl">
+          <span class="footer-gold">صدقة جارية</span> — مبادرة تطوعية مجانية بدون إعلانات.
+          <br />
+          اللهم ارحم موتانا وموتى المسلمين واجعل هذا العمل خالصاً لوجهك الكريم.
+        </div>
+      </footer>
+    </main>
+  </body>
+</html>

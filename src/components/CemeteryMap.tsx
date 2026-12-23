@@ -1033,11 +1033,18 @@ export function CemeteryMap({
     formatZone,
   ]);
 
+  const hideCrescentSlots =
+    !contributeMode &&
+    (tombes.length > 0 || matchingZones.length > 0 || Boolean(selectedTombe) || guidanceActive);
+
   // Render clickable crescent grave symbols across the active Carré AND anywhere inside the cemetery perimeter when zoomed in
+  // (Hidden while displaying search results, a selected tomb, or active guidance for an unobstructed view.)
   useEffect(() => {
     const slotsGroup = crescentSlotsLayerRef.current;
     if (!slotsGroup) return;
     slotsGroup.clearLayers();
+
+    if (hideCrescentSlots) return;
 
     const targetCarreName = contributeMode
       ? spotlightCarre
@@ -1118,6 +1125,7 @@ export function CemeteryMap({
     });
   }, [
     contributeMode,
+    hideCrescentSlots,
     spotlightCarre,
     activeCarreFilter,
     tombes,
@@ -1855,7 +1863,9 @@ export function CemeteryMap({
             )}
           </div>
 
-          <p className="text-[11px] text-[#52525B] leading-relaxed">{t('carreCrescentHint')}</p>
+          {!hideCrescentSlots && (
+            <p className="text-[11px] text-[#52525B] leading-relaxed">{t('carreCrescentHint')}</p>
+          )}
 
           <button
             type="button"

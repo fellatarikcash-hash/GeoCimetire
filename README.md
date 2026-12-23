@@ -1,8 +1,8 @@
-# Mémoire d'Aïn El Beïda — Geo-Cimitier (`ذاكرة عين البيضاء`)
+# Geo-Cimetière (`جيو مقبرة`) — v4.1.0-stable
 
-Application web progressive (**PWA**) gratuite et bilingue (**Français / العربية**, LTR/RTL) dédiée à la cartographie interactive, la recherche phonétique et le guidage GPS piéton des sépultures du **cimetière d'Aïn El Beïda** (~130 ha, 103 carrés) ainsi que de **7 autres cimetières musulmans d'Oran** (Algérie).
+Application web progressive (**PWA**) gratuite et bilingue (**Français / العربية**, LTR/RTL) dédiée à la cartographie interactive, la recherche phonétique et le guidage GPS piéton du **cimetière d'Aïn El Beïda** (~130 ha, 103 carrés — actuellement ouvert) ainsi que de **7 autres cimetières musulmans d'Oran** (*Bientôt disponible / قريباً*).
 
-> **Production :** [`https://www.geocimetiere.org`](https://www.geocimetiere.org) · **Conformité :** Loi algérienne n° 18-07 (protection des données personnelles)
+> **Production :** [`https://geocimetiere.org`](https://geocimetiere.org) · **Version stable :** `v4.1.0-stable` · **Conformité :** Loi algérienne n° 18-07 (protection des données personnelles)
 
 ---
 
@@ -11,8 +11,8 @@ Application web progressive (**PWA**) gratuite et bilingue (**Français / الع
 - **Recherche bilingue & phonétique FR/AR** : association automatique des graphies latines et arabes (`BENALI` ↔ `بن علي`, `KADDOUR` ↔ `قدور`, `DAHMANE` ↔ `دحمان`), gestion du **nom du conjoint / d'épouse**, clavier virtuel arabe intégré, filtres par **année de décès (`± 2 ans`)** et **carré (`1–103`)**.
 - **Carte interactive & guidage GPS hors-ligne** : Leaflet + OpenStreetMap avec mise en cache Workbox, repères clés, allées praticables/fermées, **boussole magnétique temps réel** (iOS/Android) et arrêt automatique du suivi GPS.
 - **Contributions citoyennes & modération** : ajout/identification de sépulture avec calibration GPS continue (`≤ 5 m`), propositions de modification ciblées, file d'attente hors-ligne (`localStorage`), détection de doublons, corbeille 30 jours et journal d'audit.
-- **Partage & exports hors-ligne** : « Mes proches sauvegardés » (10 fiches locales), QR code de l'application et des fiches, affiche HD (PNG), carte autonome (`.html`), lien `geo:lat,lng` et export CSV.
-- **Administration sécurisée** : connexion Google via Firebase Auth avec vérification serveur RS256 en PHP et gestion des comptes administrateurs délégués.
+- **Partage, médias & exports hors-ligne** : « Mes favoris (Hors ligne) » (50 fiches locales), **vidéo de démonstration réelle (`/demo-guide.mp4`)**, **flyer A4 bilingue imprimable (`/flyer-fr-ar.pdf`)**, QR code de l'application et des fiches, affiche HD (PNG), carte autonome (`.html`), lien `geo:lat,lng` et export CSV.
+- **Administration sécurisée** : connexion Google via Firebase Auth avec vérification serveur RS256 en PHP, gestion des comptes délégués et **diagnostic en direct des 10 tables et de leurs colonnes MySQL**.
 
 ---
 
@@ -36,20 +36,24 @@ Application web progressive (**PWA**) gratuite et bilingue (**Français / الع
 ├── .github/workflows/deploy.yml   # Build Vite et publication de dist/ sur la branche production
 ├── public/
 │   ├── .htaccess                  # Réécriture SPA Apache, en-têtes sécurité, exclusion /api/ et /uploads/
-│   ├── CAHIER_DES_CHARGES.md      # Cahier des charges complet (v4.0)
+│   ├── CAHIER_DES_CHARGES.md      # Cahier des charges complet (v4.1.0-stable)
+│   ├── demo-guide.mp4             # Vidéo démo réelle (1280×720, 38 s)
+│   ├── flyer-fr-ar.{html,png,pdf} # Flyer A4 bilingue FR/AR imprimable
 │   ├── api/
 │   │   ├── .htaccess              # Blocage HTTP direct de config.php / config.local.php + Authorization Bearer
 │   │   ├── config.php             # Paramètres domaine, CORS, Firebase et chargement sécurisé des secrets MySQL
-│   │   ├── index.php              # API REST PDO (10 tables, upload, auth RS256, diagnostic) — PHP 7.4+
+│   │   ├── index.php              # API REST PDO (10 tables, rate limit, honeypot, upload, auth RS256, diagnostic) — PHP 7.4+
 │   │   ├── upload.php             # Alias vers index.php?action=upload
 │   │   └── diagnostic.php         # Alias vers index.php?action=diagnostic
 │   └── uploads/
 │       └── .htaccess              # Désactive l'exécution de tout script dans /uploads/
 ├── src/
-│   ├── components/                # Vues publiques, carte, formulaires, QR code, administration
-│   ├── data/                      # Catalogue des cimetières d'Oran et repères par défaut
+│   ├── components/                # Vues publiques, carte épurée, formulaires, vidéo/QR, administration
+│   ├── data/                      # Catalogue des cimetières d'Oran (Aïn El Beïda actif, 7 bientôt disponibles)
 │   └── lib/                       # Client API PHP (phpApi.ts), Firebase, phonétique, file hors-ligne, géo
 ├── mysql_schema.sql               # Schéma idempotent des 10 tables + 58 wilayas + 8 cimetières d'Oran
+├── mysql_upgrade_schema.sql       # Migration idempotente des colonnes manquantes (sans perte de données)
+├── mysql_import_data.sql          # Données initiales (repères & sépultures)
 ├── nginx.conf.example             # Directives Nginx pour Plesk (si Nginx actif)
 └── DEPLOY_PLESK_ICOSNET.md        # Guide pas-à-pas de mise en ligne Plesk Icosnet
 ```
@@ -125,6 +129,6 @@ Le projet génère dans `dist/` un dossier statique + PHP prêt à être déploy
 
 ## Documentation complémentaire
 
-- [`public/CAHIER_DES_CHARGES.md`](public/CAHIER_DES_CHARGES.md) — Cahier des charges fonctionnel et technique (v4.0)
+- [`public/CAHIER_DES_CHARGES.md`](public/CAHIER_DES_CHARGES.md) — Cahier des charges fonctionnel et technique (**v4.1.0-stable**)
 - [`DEPLOY_PLESK_ICOSNET.md`](DEPLOY_PLESK_ICOSNET.md) — Guide détaillé de déploiement Plesk Icosnet
 - [`nginx.conf.example`](nginx.conf.example) — Exemple de configuration Nginx pour Plesk

@@ -1,93 +1,211 @@
-# Cahier des Charges & Spécifications Techniques — Version 3.5
-**Application Web :** « Mémoire d'Aïn El Beïda » (`ذاكرة عين البيضاء`)  
-**Cible :** Cimetière d'Aïn El Beïda (Oran, Algérie — ~130 hectares, 103 carrés délimités)  
+# Cahier des Charges & Spécifications Techniques — Version 4.1 (Stable)
+
+**Application Web (PWA) :** **Geo-Cimetière** (`جيو مقبرة`)  
+**Domaine de production :** `https://geocimetiere.org` (URL temporaire Icosnet : `https://197.140.11.9/~geocimet/`)  
+**Version stable de référence :** **`v4.1.0-stable`** — *23 décembre 2026*  
+**Périmètre actif :** **Cimetière d'Aïn El Beïda** (Oran, Algérie — ~130 ha, 103 carrés délimités) · **7 autres cimetières d'Oran** référencés en mode *« Bientôt disponible / قريباً »*  
 **Conformité légale :** Loi algérienne n° 18-07 relative à la protection des données à caractère personnel  
-**Licence & Modèle :** 100 % gratuit, non commercial, résilient (Supabase PostgreSQL + Sauvegarde locale de secours)
+**Architecture :** SPA React 19 + Vite 8 + PWA (Workbox) + **API REST PHP 7.4.33+ / 8.x (PDO)** + **MySQL / MariaDB (`geocimet_db`)** *(sans Node.js ni Supabase)*
 
 ---
 
 ## Journal des Modifications (Changelog)
-- **Version 3.5 (Décembre 2026)** :
-  - **Sécurisation synchronisation hors-ligne & SQL non dégradé (`REQ-13, REQ-23, REQ-27`)** : toute contribution ou modification poussée depuis `pendingUpsertIds` ou la file hors-ligne arrive strictement côté serveur avec le statut `en_attente` (via proposition ciblée `cibleTombeId` lorsqu'elle porte sur une fiche existante), sans jamais écraser une fiche validée ni recréer une fiche supprimée ou fusionnée. Les requêtes Supabase exploitent directement `notes_fr`, `notes_ar` sur `tombes` et `est_praticable` sur `landmarks` sans repli dégradé.
-  - **Arrêt automatique du suivi GPS (`REQ-11, REQ-14`)** : nettoyage garanti de `navigator.geolocation.watchPosition` (`clearWatch`) dès validation de position, fermeture de formulaire, arrêt du guidage, changement de mode ou `pagehide` pour préserver la batterie mobile.
-  - **Recherche combinée Année (± 2 ans) & Carré 1–103 (`REQ-03, REQ-05`)** : ajout de filtres facultatifs repliables sur mobile (« Affiner / تصفية ») permettant de filtrer par année de décès approximative (`± 2 ans`, quel que soit le format `YYYY`, `DD/MM/YYYY` ou `YYYY-MM-DD`) et par numéro de carré (`1` à `103`), combinés à la recherche phonétique `(nom ≈ requête OR nom_conjoint ≈ requête)` et à la règle des 2 caractères minimum.
-  - **Boussole magnétique temps réel dans le guidage piéton (`REQ-11`)** : intégration de `DeviceOrientationEvent` (`webkitCompassHeading` avec bouton explicite `requestPermission()` sur iOS Safari, `deviceorientationabsolute` / `alpha` compensé sur Android), rotation temps réel de la flèche vers la sépulture ou l'accès piéton praticable le plus proche même à l'arrêt, bascule automatique sur le cap GPS en déplacement (`≥ 0,8 m/s`) et indicateur de source (`Boussole magnétique` / `Cap GPS` / `Relèvement carte`).
-- **Version 3.4 (Décembre 2026)** :
-  - **Modèle de données bilingue & Langue de référence (`REQ-01, REQ-14, REQ-27`)** : ajout sur `tombes` des variantes explicites `nom_fr`, `nom_ar`, `prenom_fr`, `prenom_ar`, `nom_conjoint_fr`, `nom_conjoint_ar`, `notes_fr`, `notes_ar` et `langue_reference` (`'fr'` ou `'ar'`), avec rétrocompatibilité totale sur `nom`, `prenom`, `nom_conjoint`, `notes` et repli silencieux avant migration SQL.
-  - **Formulaires de contribution bilingues simultanés FR/AR (`REQ-01, REQ-02, REQ-14`)** : les 5 formulaires (ajout complet, ajout rapide sur carte, identification de tombe sans nom, proposition de modification et modération/édition administrateur) proposent la saisie simultanée en Français et en Arabe (avec clavier virtuel arabe intégré). La saisie dans une langue génère automatiquement en temps réel une proposition de translittération dans l’autre champ (« Traduction suggérée — modifiable ») avec respect des retouches manuelles et détection/bascule de la `langue_reference`.
-  - **Affichage prioritaire selon la langue du contributeur (`REQ-04, REQ-07, REQ-08`)** : sur les cartes de résultats, la fiche détaillée, les infobulles cartographiques, le bandeau de guidage, « Mes proches sauvegardés » et les exports hors-ligne (PNG, HTML autonome, QR code, CSV), la langue d’origine (`langue_reference`) apparaît en titre principal (`dir="rtl"` si arabe, `dir="ltr"` si français) suivie de la traduction secondaire plus discrète dessous.
-- **Version 3.3 (Décembre 2026)** :
-  - **Aide à la translittération & Clavier virtuel arabe (`REQ-01, REQ-02, REQ-04`)** : ajout d'un bouton clavier discret dans les champs de saisie (recherche publique et formulaires d'ajout/contribution/modification) ouvrant un clavier virtuel arabe compact avec particules usuelles (`بن`, `ولد`, `ال`, `عبد`, `بو`, `أبو`), complété par des suggestions phonétiques dynamiques en temps réel depuis la saisie latine (ex. `Benali` → `بن علي`, `Kaddour` → `قدور`, `Dahmane` → `دحمان`).
-  - **Obstacles, Allées fermées & Points d'accès piétons (`REQ-10, REQ-11`)** : ajout de l'attribut `est_praticable` (`estPraticable`, défaut `true`) sur les allées et repères, création du type de repère « Accès piéton carré » (`pedestrian_access`), bascule administrateur en 1 clic entre allée « Praticable » et « Fermée / Obstacle » (tracé rouge pointillé + alerte), et calcul d'itinéraire piéton priorisant les points d'accès et allées praticables sans traverser les obstacles ni murets.
-  - **Calibration GPS assistée sur le terrain (`REQ-14`)** : suivi GPS continu via `navigator.geolocation.watchPosition` (`enableHighAccuracy: true, maximumAge: 0`) avec jauge visuelle à 3 états (`> 10 m` rouge, `5–10 m` orange, `≤ 5 m` vert), blocage de validation tant que `accuracy > 5 m` (avec option de forçage contrôlée entre `5 m` et `12 m` après `15 s` d'attente) et enregistrement de la précision `gps_accuracy` pour la modération administrateur.
-- **Version 3.2 (Décembre 2026)** :
-  - **Nom de famille du conjoint / Nom d'épouse (`nom_conjoint`)** : ajout du champ facultatif sur l'ensemble des formulaires (ajout direct, contribution, proposition de modification, fiche détaillée, administration), prise en compte dans la recherche phonétique FR/AR en ligne et hors-ligne (y compris requêtes combinées), et affichage explicite dans les résultats de recherche, la fiche détaillée, « Mes proches sauvegardés », les infobulles cartographiques, les exports hors-ligne (PNG, HTML, QR code, CSV) et l'espace de modération.
-  - **Fusion en masse atomique & source de vérité Supabase** : création de la route atomique `POST /api/admin/tombes/bulk-merge` gérant la résolution des chaînes de doublons en une seule requête (évitant tout dépassement de quota), et sécurisation de la synchronisation au démarrage pour que Supabase reste l'unique source de vérité sans jamais recréer de fiches supprimées ou fusionnées.
-  - **Sécurité cartographique Leaflet** : ajout de garde-fous de coordonnées finies et de visibilité de conteneur (`leafletSafe.ts` + `ResizeObserver`) éliminant les erreurs `Invalid LatLng (NaN, NaN)` lors des bascules liste/carte sur mobile.
-  - **Téléchargement direct du Cahier des Charges** : exposition de la route `/api/cahier-des-charges` depuis l'espace administrateur.
-- **Version 3.0 (Décembre 2026)** :
-  - Séparation des statuts (`valide`, `en_attente`, `non_identifiee`) et propositions de modification ciblées (`cibleTombeId`), détection spatiale des doublons et normalisation phonétique FR/AR avec gestion des particules.
-  - Renforcement vie privée (hachage IP HMAC-SHA256, corbeille 30 jours et anonymisation Loi 18-07 à 7 jours, suppression définitive des photos).
-  - Résilience PWA hors-ligne, tuiles locales SVG auto-hébergées, exports carte HD + QR code autonome, bot keep-alive Supabase 24h et vérification d'intégrité SHA-256.
+
+- **Version 4.1.0-stable (23 décembre 2026) — Durcissement, ergonomie, médias & nettoyage complet** :
+  - **Diagnostic de colonnes MySQL & migration idempotente (`REQ-27`)** : ajout de la vérification colonne par colonne (`SHOW COLUMNS FROM`) dans `/api/index.php?action=diagnostic`. Création de **`mysql_upgrade_schema.sql`** (idempotent, compatible MySQL 5.7/8.0 et MariaDB sans procédure stockée) couvrant `tombes`, `landmarks`, `cemetery_landmarks` (`coordinates_json`, `near_carre`, `est_praticable`) et `signalements` (`tombe_label`, `date_creation`), ainsi que le script de données initiales **`mysql_import_data.sql`**.
+  - **Anti-spam, validation GPS & tombes sans nom (`REQ-14, REQ-21`)** : ajout de la limitation de débit par IP côté PHP (`enforceRateLimit` : 20 uploads / 10 min, 12 soumissions publiques / 10 min avec HTTP `429` + `Retry-After`), du champ piège honeypot (`checkHoneypot` sur `_hp`/`website`), de la validation stricte des coordonnées GPS (`lat ∈ [-90, 90]`, `lng ∈ [-180, 180]`) et de la prise en charge des contributions de **tombes sans nom** (`non_identifiee`, forcées en `statut = 'en_attente'`).
+  - **Harmonisation marque, domaine & ouverture progressive (`REQ-01, REQ-09`)** : unification complète sur **« Geo-Cimetière — جيو مقبرة »** et **`https://geocimetiere.org/`** (HTML, OpenGraph, canonique, manifeste PWA, i18n FR/AR, exports hors-ligne). Seul **Aïn El Beïda** est actif et sélectionnable ; les **7 autres cimetières d'Oran** sont affichés désactivés avec la mention **« Bientôt disponible / قريباً »** (`isCemeteryAvailable()`).
+  - **Interface cartographique allégée (`REQ-09`)** : remplacement des 8 boutons flottants sur deux rangées par une barre compacte unique (`Ajouter`, `Plan | Satellite`, `Outils`) avec menu déroulant (`Carrés`, `Repères`, `Mode nuit`, `Carte hors-ligne`), rail vertical d'icônes (`GPS`, `Recentrer`, `+` sur mobile) et protection contre les chevauchements sur petit écran.
+  - **Vidéo de démonstration réelle & flyer A4 FR/AR imprimable (`REQ-08`)** : ajout de la vidéo HD **`/demo-guide.mp4`** (1280×720, 38 s) lue nativement dans l'onglet principal de `VideoGuidesModal` (et depuis le pied de page), accompagnée du flyer bilingue A4 (**`/flyer-fr-ar.{html,png,pdf}`**) et du QR code réel vers `https://geocimetiere.org/`. Exclusion de ces médias lourds du pré-cache Workbox.
+  - **Nettoyage des reliquats Supabase / Node.js / IA (`REQ-23`)** : suppression de `supabase_schema.sql`, retrait de toutes les références `supabase` dans les types, `AdminDashboard.tsx`, `QuickContributePanel.tsx` et `.env.example` (alignés sur `mysql`), et retrait des paquets inutilisés de `package.json` (`@google/genai`, `dotenv`, `express`, `firebase-admin`, `motion`, `@types/express`, `tsx`).
+  - **Vérification de stabilité** : build Vite production réussi, `tsc --noEmit` à 0 erreur, analyse lexicale PHP 7.4 propre sur les 4 fichiers `public/api/*.php`, scripts SQL équilibrés et aucun fichier `.sql`, `.env` ou pièce jointe privée exposé dans `dist/`.
+- **Version 4.0 (Décembre 2026) — Migration complète Plesk PHP 7.4+ / MySQL (`geocimetiere.org`)** : abandon de Node.js/Supabase, création de l'API REST PDO PHP (`public/api/`), vérification serveur Firebase Auth RS256, compatibilité stricte PHP 7.4.33+, migration du client `src/lib/phpApi.ts`, tuiles OpenStreetMap avec cache Workbox et CI/CD GitHub Actions vers la branche `production`.
+- **Version 3.5 (Décembre 2026)** : file hors-ligne (`en_attente` strict via `cibleTombeId`), arrêt automatique `watchPosition` (`clearWatch`), recherche combinée année (`± 2 ans`) & carré (`1–103`), boussole magnétique temps réel (`DeviceOrientationEvent` iOS/Android).
+- **Version 3.4 (Décembre 2026)** : modèle bilingue explicite (`*_fr`, `*_ar`, `langue_reference`), formulaires bilingues simultanés FR/AR avec translittération en temps réel.
+- **Version 3.3 (Décembre 2026)** : clavier virtuel arabe intégré, obstacles / allées fermées (`est_praticable`) et accès piétons (`pedestrian_access`), calibration GPS continue (`accuracy ≤ 5 m`).
+- **Version 3.2 (Décembre 2026)** : nom du conjoint (`nom_conjoint`), garde-fous Leaflet (`leafletSafe.ts` + `ResizeObserver`), fusion des doublons.
+- **Version 3.0 (Décembre 2026)** : séparation des statuts (`valide`, `en_attente`, `non_identifiee`), corbeille 30 jours (et anonymisation Loi 18-07 à 7 jours), PWA hors-ligne et exports QR/PNG/HTML/CSV.
 
 ---
 
-## 1. Exigences Fonctionnelles et Numérotées (REQ-01 à REQ-27)
+## 1. Architecture Technique & Infrastructure
 
-### Module 1 : Recherche, Translittération, Conjoint et Consultation (REQ-01 à REQ-08)
-- **REQ-01** : Interface bilingue instantanée `FR ↔ العربية` avec bascule automatique de direction (LTR / RTL), traduction des carrés/secteurs, **clavier virtuel arabe compact intégré** dans les champs de saisie (incluant les particules `بن`, `ولد`, `ال`, `عبد`, `بو`, `أبو`) et **préservation de la langue d'origine (`langue_reference`)** saisie par chaque contributeur.
-- **REQ-02** : La recherche phonétique associe automatiquement les graphies françaises et arabes (`بن علي` ↔ `BENALI`, `قدور` ↔ `KADDOUR`, `دحمان` ↔ `DAHMANE`, etc.) sur l'ensemble des variantes (`nom`, `nomFr`, `nomAr`, `prenom`, `prenomFr`, `prenomAr`, `nomConjoint`, `nomConjointFr`, `nomConjointAr`) en neutralisant voyelles brèves et particules (`ben`, `ould`, `el`, `ابن`, `بن`, `ولد`, `ال`), propose **en temps réel des suggestions cliquables / translittérations modifiables** et applique un **moteur unifié en ligne et hors-ligne** évaluant `(nom ≈ requête OR nom_conjoint ≈ requête) AND (prénom ≈ prénom_saisi)`.
-- **REQ-03** : La recherche nécessite au moins 2 caractères sur le nom (ou un lien UUID direct) afin de protéger la vie privée des familles et d'interdire l'affichage complet du registre. Les sépultures non identifiées (`non_identifiee`) et les propositions de modification en attente (`cibleTombeId`) sont strictement exclues de la recherche publique.
-- **REQ-04** : **Nom du conjoint / Nom d'épouse (`nomConjoint` / `nomConjointFr` / `nomConjointAr`)** : champ facultatif facilitant la recherche des femmes mariées connues sous le nom marital (ex. défunte `BENCHERIF`, nom du conjoint `DAHMANE`). Saisir uniquement `DAHMANE` ou `دحمان` dans le champ Nom suffit à retrouver la fiche (en ligne comme en mode hors-ligne). Les résultats et la fiche détaillée affichent en priorité la langue de référence (« **Prénom NOM** (épouse **CONJOINT**) » ou « **الاسم اللقب** (زوجة **لقب الزوج**) ») avec la traduction secondaire dessous, ainsi qu’un badge discret « Correspondance via nom d'époux / مطابقة عبر لقب الزوج » lorsqu’une fiche est trouvée via le nom marital.
-- **REQ-05** : Les homonymes (personnes ayant les mêmes noms et prénoms) sont conservés distinctement et identifiables grâce à leurs dates de naissance, dates de décès et nom du conjoint. La barre de recherche inclut des filtres facultatifs repliables sur mobile (« Affiner / تصفية ») : **année de décès approximative avec tolérance `± 2 ans`** (extraction depuis `YYYY`, `DD/MM/YYYY` ou `YYYY-MM-DD`) et **numéro de carré (`1` à `103`)**, appliqués en ligne comme hors-ligne.
-- **REQ-06** : La recherche publique est plafonnée à **1000 résultats maximum** (`MAX_PUBLIC_SEARCH_RESULTS = 1000`) avec regroupement par carrés correspondants.
-- **REQ-07** : La section « Mes proches sauvegardés » permet de stocker jusqu'à 10 fiches dans le navigateur (`localStorage`) consultables à 100 % hors-ligne, avec respect strict de la langue prioritaire d'affichage (`langueReference`).
-- **REQ-08** : Génération instantanée d'exports hors-ligne autonomes : affiche HD (PNG) avec QR code intégré, carte interactive autonome (`.html`), résumé texte QR `geo:lat,lng` et lien de partage autonome (`#carte=...`), intégrant tous la ligne principale et la traduction secondaire bilingues.
+### 1.1 Pile logicielle (Stack)
+
+| Couche | Technologie | Rôle |
+| --- | --- | --- |
+| **Frontend SPA / PWA** | React 19, TypeScript, Vite 8, Tailwind CSS 4 | Interface bilingue FR/AR (LTR/RTL), recherche phonétique, administration |
+| **Cartographie** | Leaflet 1.9 + OpenStreetMap (`CacheFirst`) | Carte interactive, 103 carrés, barre d'outils compacte, allées praticables/fermées, guidage GPS |
+| **Hors-ligne & Cache** | `vite-plugin-pwa` (Workbox) | Cache des assets, tuiles OSM, requêtes API publiques (`NetworkFirst`), file de contributions `localStorage` |
+| **Médias & Partage** | MP4 H.264 (`/demo-guide.mp4`), Flyer A4 (`/flyer-fr-ar.*`), `qrcode`, Canvas HTML5 | Démonstration réelle (38 s), flyer imprimable FR/AR, QR code, affiche PNG HD, carte HTML autonome, CSV |
+| **API Backend** | PHP **7.4.33+** (compatible PHP 8.x) + PDO | API REST JSON sans framework, requêtes préparées, rate limit, honeypot, liste blanche des tables/colonnes |
+| **Base de données** | MySQL / MariaDB (`utf8mb4_unicode_ci`) | Base `geocimet_db` — 10 tables relationnelles (`mysql_schema.sql` + `mysql_upgrade_schema.sql`) |
+| **Stockage médias** | Dossier serveur `/httpdocs/uploads/` | Photos JPG/PNG/WebP validées (max 5 Mo), noms UUID v4, exécution de scripts désactivée |
+| **Authentification Admin** | Firebase Auth (Google Sign-In) + RS256 côté PHP | Jeton Bearer vérifié côté serveur via les certificats publics x509 de Google |
+| **CI/CD** | GitHub Actions (`.github/workflows/deploy.yml`) | Build `npm run build` sur `main` → publication de `./dist` vers la branche `production` |
+
+### 1.2 Paramètres d'hébergement Plesk Icosnet *(sans aucun secret)*
+
+| Paramètre | Valeur |
+| --- | --- |
+| Offre | `STANDARD 5Go Plesk` |
+| Domaine | **`https://geocimetiere.org`** *(canonique)* |
+| URL temporaire | `https://197.140.11.9/~geocimet/` |
+| Panneau Plesk | `https://ssl4.icosnethosting.com:8443/` |
+| Serveur / IP | `SSL4` — `197.140.11.9` |
+| Version PHP | PHP `7.4.33` (code compatible PHP `7.4+` et `8.x`) |
+| Serveurs DNS | `ssl4.icosnethosting.com` (`197.140.11.9`) · `dns3.icosnethosting.com` (`197.140.10.152`) |
+| Messagerie POP3 / SMTP | `mail.geocimetiere.org` (ports 995 / 465) |
+| Base MySQL cible | `geocimet_db` sur `localhost` *(identifiants stockés uniquement sur Plesk)* |
+| Projet Firebase Auth | `project-cadebca4-608c-453e-9d3` *(domaines autorisés : `geocimetiere.org`, `www.geocimetiere.org`)* |
+| Administrateur principal | `fellatarik@gmail.com` *(comptes délégués gérés dans `admin_accounts`)* |
+
+### 1.3 Arborescence de production (`/httpdocs/`)
+
+```text
+/geocimet_secrets.php          ← Recommandé (hors /httpdocs/) : DB_USER / DB_PASS
+/httpdocs/
+├── .htaccess                  ← Réécriture SPA (excluant /api/ et /uploads/), MIME, sécurité, blocage /assets/aistudio/
+├── index.html                 ← Point d'entrée SPA (canonical https://geocimetiere.org/)
+├── manifest.webmanifest       ← Manifeste PWA (« Geo-Cimetière — جيو مقبرة »)
+├── sw.js & workbox-*.js       ← Service Worker (Workbox — exclut vidéo & flyers du pré-cache)
+├── demo-guide.mp4             ← Vidéo de démonstration réelle (1280×720, 38 s)
+├── flyer-fr-ar.{html,png,pdf} ← Flyer promotionnel A4 bilingue FR/AR imprimable
+├── CAHIER_DES_CHARGES.md      ← Présent document téléchargeable depuis l'administration
+├── assets/                    ← Bundles JS/CSS Vite, flyer-hero.jpg, qr-geocimetiere.{png,svg}
+├── api/
+│   ├── .htaccess              ← Bloque config.php & config.local.php, transmet Authorization Bearer
+│   ├── config.php             ← Paramètres domaine, CORS, Firebase, chargement sécurisé des secrets MySQL
+│   ├── config.local.php       ← Alternative locale (créée directement sur Plesk, non versionnée)
+│   ├── index.php              ← API REST PDO complète, rate limit, honeypot, upload, auth RS256, diagnostic colonnes
+│   ├── upload.php             ← Alias vers index.php?action=upload
+│   └── diagnostic.php         ← Alias vers index.php?action=diagnostic
+└── uploads/
+    ├── .htaccess              ← Désactive l'exécution de tout script
+    └── .gitkeep               ← Dossier d'écriture pour les photos (chmod 755)
+```
+
+*(Les scripts SQL `mysql_schema.sql`, `mysql_upgrade_schema.sql` et `mysql_import_data.sql` restent strictement à la racine du dépôt et ne sont jamais copiés dans `/httpdocs/`.)*
+
+---
+
+## 2. Schéma de la Base de Données MySQL (`geocimet_db`)
+
+Les **10 tables InnoDB** en `utf8mb4_unicode_ci` (`SET time_zone = '+00:00'`) :
+
+| # | Table | Clé primaire | Lecture publique | Insertion publique | Rôle / Colonnes clés |
+| --- | --- | --- | :---: | :---: | :--- |
+| 1 | `wilayas` | `code` (`VARCHAR(10)`) | Oui | Non | **58 wilayas** préchargées (`01` à `58`, FR/AR) |
+| 2 | `cimetieres` | `id` (`VARCHAR(64)`) | Oui | Non | **8 cimetières musulmans d'Oran** (Aïn El Beïda actif ; 7 autres *« Bientôt disponible / قريباً »*) |
+| 3 | `tombes` | `id` (`VARCHAR(64)` UUID v4) | Oui *(hors `en_attente`)* | Oui *(forcée `en_attente`)* | Sépultures bilingues FR/AR (`nom`, `prenom`, `nom_conjoint`, `notes`, variantes `*_fr`/`*_ar`, `langue_reference`, `carre`, `region_carre`, `latitude`, `longitude`, `gps_accuracy`, `photo_url`, `statut`, `cible_tombe_id`, `cimetiere_id`, `wilaya_code`, `date_ajout`) |
+| 4 | `admin_accounts` | `id` (`VARCHAR(64)` UUID v4) | Non (Admin) | Non (Admin) | Comptes administrateurs Google délégués (`email` unique) |
+| 5 | `admin_audit_logs` | `id` (`VARCHAR(64)` UUID v4) | Non (Admin) | Non (Admin) | Journal d'audit (`action`, `summary`, `admin_email`, `target_id`, `target_label`, `is_loi_18_07`, `timestamp`) |
+| 6 | `admin_messages` | `id` (`VARCHAR(64)` UUID v4) | Non (Admin) | Oui *(forcée `nouveau`)* | Messages, réclamations et demandes Loi n° 18-07 |
+| 7 | `cemetery_landmarks` | `id` (`VARCHAR(100)`) | Oui | Non | Repères du cimetière (`kind`, `name_fr/ar`, `description_fr/ar`, `latitude`, `longitude`, `near_carre`, `est_praticable`, `coordinates_json`) |
+| 8 | `landmarks` | `id` (`VARCHAR(100)`) | Oui | Non | Table active des repères et allées (`est_praticable`, `near_carre`, `coordinates_json`) |
+| 9 | `signalements` | `id` (`VARCHAR(64)` UUID v4) | Non (Admin) | Oui *(forcée `nouveau`)* | Signalements rapides (`tombe_id`, `tombe_label`, `motif`, `commentaire`, `statut`, `date_creation`) |
+| 10 | `trashed_tombes` | `id` (`VARCHAR(64)` UUID v4) | Non (Admin) | Non (Admin) | Corbeille 30 jours et instantané pré-fusion (`tombe` JSON, `original_primary_snapshot` JSON) |
+
+---
+
+## 3. Spécification de l'API REST PHP (`/api/index.php`)
+
+### 3.1 Endpoints CRUD
+
+- `GET /api/index.php?table=<nom>&<filtres>&q=<texte>&order=<col>.asc|desc&limit=1..1000&offset=0..`
+  - Filtres : `eq.<val>`, `neq.<val>`, `ilike.<motif>`, `gte.<val>`, `lte.<val>`.
+  - Masquage automatique : pour `tombes`, les fiches `statut = 'en_attente'` sont exclues pour les visiteurs anonymes.
+- `POST /api/index.php?table=<nom>` *(JSON ou `multipart/form-data`)*
+  - Protections publiques : rate limiting par IP (`12 req / 10 min`, HTTP `429` + `Retry-After`), honeypot (`_hp` / `website`), bornes GPS strictes (`lat ∈ [-90, 90]`, `lng ∈ [-180, 180]`).
+  - Règles forcées pour les visiteurs anonymes : `tombes` → `statut = 'en_attente'` (y compris **tombes sans nom** `non_identifiee` avec libellé auto `'Tombe sans nom'`) ; `admin_messages` & `signalements` → `statut = 'nouveau'`.
+- `PUT | PATCH /api/index.php?table=<nom>&id=<id>` *(Administrateur requis)*
+- `DELETE /api/index.php?table=<nom>&id=<id>` *(Administrateur requis ; le compte propriétaire principal ne peut pas être supprimé)*
+
+### 3.2 Actions dédiées
+
+| Endpoint | Méthode | Accès | Description |
+| --- | :---: | :---: | --- |
+| `/api/upload.php` *(ou `?action=upload`)* | `POST` | Public *(20/10 min)* / Admin | Envoi `multipart/form-data`. Vérifie MIME réel (`finfo`), `getimagesize()`, taille ≤ 5 Mo, JPG/PNG/WebP, nom UUID v4 dans `/uploads/`. |
+| `/api/index.php?action=me` | `GET` | Admin (Bearer) | Vérifie le jeton Firebase ID (RS256) et retourne `{ id, uid, email, displayName, role }`. |
+| `/api/diagnostic.php` *(ou `?action=diagnostic`)* | `GET` | Public | Contrôle PHP 7.4+/extensions, présence des identifiants MySQL, connexion PDO, présence des **10 tables**, **vérification des colonnes requises (`SHOW COLUMNS FROM`)**, compteurs et écriture `/uploads/`. |
+
+---
+
+## 4. Exigences Fonctionnelles (REQ-01 à REQ-27)
+
+### Module 1 : Recherche, Translittération, Conjoint et Médias (REQ-01 à REQ-08)
+- **REQ-01** : Interface bilingue instantanée `FR ↔ العربية` (LTR/RTL) sous la marque **Geo-Cimetière / جيو مقبرة**, clavier virtuel arabe intégré (`بن`, `ولد`, `ال`, `عبد`, `بو`, `أبو`) et préservation de la langue d'origine (`langue_reference`).
+- **REQ-02** : Recherche phonétique bidirectionnelle FR/AR sur `nom`, `prenom`, `nom_conjoint` et variantes `*_fr`/`*_ar`, suggestions en temps réel et moteur unifié en ligne / hors-ligne.
+- **REQ-03** : Recherche publique protégée (≥ 2 caractères ou lien UUID direct), excluant `en_attente`, `non_identifiee` et propositions ciblées (`cibleTombeId`).
+- **REQ-04** : Champ facultatif **nom du conjoint / d'épouse** (`nom_conjoint`), recherchable seul ou combiné, affiché selon la langue de référence avec badge « Correspondance via nom d'époux ».
+- **REQ-05** : Conservation distincte des homonymes et filtres facultatifs repliables sur mobile : **année de décès (`± 2 ans`)** et **carré (`1` à `103`)**.
+- **REQ-06** : Résultats publics plafonnés à **1000 fiches** avec regroupement par carrés.
+- **REQ-07** : « Mes favoris (Hors ligne) » stocké localement (`localStorage`, jusqu'à 50 fiches consultables hors-ligne, avec groupes et export/import).
+- **REQ-08** : Exports hors-ligne autonomes (affiche HD PNG, QR code, carte HTML autonome, `geo:lat,lng`, partage `#carte=...`, CSV), **vidéo démo réelle `/demo-guide.mp4`** intégrée dans `VideoGuidesModal` et **flyer A4 bilingue `/flyer-fr-ar.{html,png,pdf}`**.
 
 ### Module 2 : Carte Interactive, Obstacles, Accès Piétons et Guidage (REQ-09 à REQ-13)
-- **REQ-09** : La carte interactive Leaflet modélise le périmètre réel du cimetière d'Aïn El Beïda (Oran) et ses 103 carrés numérotés, avec sécurisation des opérations de centrage sur conteneurs masqués (`leafletSafe.ts` + `ResizeObserver`).
-- **REQ-10** : Les repères clés (Entrées, Mosquée, Parkings, Points d'eau, **Accès piétons carrés**, **Allées / Passages**) disposent de l'attribut `est_praticable` (`estPraticable`, défaut `true`) persistant dans Supabase (`landmarks`) et sauvegarde locale. L'administrateur peut basculer en 1 clic une allée entre « Praticable » et « Fermée / Obstacle » (tracé rouge pointillé et badge d'alerte).
-- **REQ-11** : Le guidage piéton GPS en temps réel évite les allées ou accès marqués comme fermés (`est_praticable = false`), priorise le point d'« Accès piéton carré » ou l'allée praticable la plus proche du carré cible avant le tronçon final vers la sépulture, intègre une **boussole magnétique temps réel** (`DeviceOrientationEvent` iOS/Android avec bouton d'autorisation explicite iOS Safari et bascule cap GPS en mouvement) pointant vers l'accès praticable puis la tombe, et arrête automatiquement `watchPosition` (`clearWatch`) à l'arrêt du guidage ou fermeture.
-- **REQ-12** : Les tuiles locales SVG auto-hébergées (`/api/tiles/:z/:x/:y.svg`) assurent la cartographie sans dépendance critique (incluant le rendu des allées fermées et accès piétons), complétées par une vue satellite optionnelle et un préchargement hors-ligne.
-- **REQ-13** : En mode hors-ligne, un indicateur dédié informe l'utilisateur et les contributions ou propositions saisies sont mises en file d'attente locale puis synchronisées automatiquement dès le retour de la connexion exclusivement au statut `en_attente` (via `cibleTombeId` pour les fiches existantes), sans jamais écraser de fiche validée ni recréer de fiche supprimée ou fusionnée.
+- **REQ-09** : Carte Leaflet OpenStreetMap couvrant **Aïn El Beïda** (103 carrés, seul site actif) avec les **7 autres cimetières d'Oran** marqués *« Bientôt disponible / قريباً »* (`isCemeteryAvailable()`). Barre d'outils flottante épurée (1 ligne + menu déroulant `Outils` + rail vertical `GPS`/`Recentrer`), protégée par `leafletSafe.ts` + `ResizeObserver`.
+- **REQ-10** : Repères clés et allées persistés dans `landmarks` / `cemetery_landmarks` avec `est_praticable`, `near_carre` et `coordinates_json`.
+- **REQ-11** : Guidage piéton GPS temps réel évitant les allées fermées, **boussole magnétique temps réel** (iOS/Android + bascule cap GPS) et arrêt garanti de `watchPosition` (`clearWatch`).
+- **REQ-12** : Tuiles OpenStreetMap mises en cache Workbox (`CacheFirst`, 600 tuiles / 30 jours), préchargement à la demande depuis le menu `Outils`.
+- **REQ-13** : File d'attente hors-ligne (`src/lib/offlineQueue.ts`) poussant automatiquement les contributions vers l'API PHP avec statut forcé `en_attente`.
 
 ### Module 3 : Contributions Publiques, Calibration Terrain et Modération (REQ-14 à REQ-18)
-- **REQ-14** : Tout visiteur peut pointer une tombe dans les limites du cimetière, identifier une tombe « sans nom » (visible au zoom $\ge 18$ dans un carré ciblé) ou proposer une modification/déplacement GPS sur une fiche existante. Tous les formulaires offrent la **saisie bilingue simultanée Français / Arabe** (avec proposition de translittération modifiable en temps réel et choix explicite/automatique de `langue_reference`). Lors des pointages terrain, la **calibration GPS assistée continue** (`watchPosition`, haute précision) affiche une jauge à 3 états (`> 10 m` rouge, `5–10 m` orange, `≤ 5 m` vert), bloque la validation tant que `accuracy > 5 m` (avec option de forçage entre `5 m` et `12 m` après `15 s`) et enregistre `gps_accuracy`.
-- **REQ-15** : Les propositions de modification et nouvelles fiches sont modérées par un administrateur ; les actualisations temps réel sont diffusées via Server-Sent Events (`/api/tombes/stream`).
-- **REQ-16** : L'analyse des doublons croise noms normalisés (toutes graphies FR/AR), dates de naissance/décès (préservant les homonymes aux dates distinctes) et proximité GPS (`< 3,5 m` ou `< 8 m` à nom identique), avec alerte en amont lors des ajouts publics.
-- **REQ-17** : L'espace administrateur offre la validation/modification bilingue complète en un clic, la comparaison côte à côte des propositions (incluant `langue_reference`, variantes FR/AR et alerte sur `gps_accuracy`), la fusion individuelle et la **fusion en masse atomique** (`/api/admin/tombes/bulk-merge`) avec résolution des chaînes de doublons.
-- **REQ-18** : Toute suppression ou fusion archive la fiche d'origine (et l'instantané pré-fusion) dans la Corbeille pendant 30 jours (ou 7 jours avec anonymisation pour motif Loi 18-07), avec restauration en un clic.
+- **REQ-14** : Pointage de tombe dans le périmètre, identification de **tombe sans nom** (`non_identifiee`, zoom ≥ 18) et proposition ciblée (`cibleTombeId`). Saisie bilingue FR/AR et calibration GPS continue (`accuracy ≤ 5 m`, forçage `5–12 m` après 15 s).
+- **REQ-15** : Modération administrateur avec rafraîchissement périodique automatique.
+- **REQ-16** : Détection spatiale et phonétique des doublons.
+- **REQ-17** : Tableau de bord administrateur complet : validation/édition bilingue, comparaison des propositions, gestion des cimetières, repères/allées, fusion des doublons, messages/signalements, comptes délégués et indicateur de statut **MySQL (`geocimet_db`)**.
+- **REQ-18** : Corbeille 30 jours (`trashed_tombes`) conservant l'instantané pré-fusion avec restauration en un clic.
 
-### Module 4 : Sécurité, Vie Privée, Synchronisation et Anti-Abus (REQ-19 à REQ-27)
-- **REQ-19** : **Conformité Loi n° 18-07** : aucune photo n'est collectée ni stockée (`photo_url` désactivé). Seules les coordonnées strictement nécessaires aux signalements (purgés après traitement) et aux comptes administrateurs sont conservées.
-- **REQ-20** : Les adresses IP sont hachées cryptographiquement côté serveur (HMAC-SHA256 avec sel éphémère en mémoire) uniquement pour la limitation de débit en fenêtre glissante.
-- **REQ-21** : Limitation de débit stricte par route (`searchRateLimit` : 25/min, `contributionRateLimit` : 30/15 min, `messageRateLimit` : 10/15 min, `adminRateLimit` : 120/5 min) et validation stricte des champs côté serveur.
-- **REQ-22** : Authentification administrateur exclusive via Firebase Auth (vérification JWT côté serveur) couplée à une liste blanche d'administrateurs gérée par le propriétaire.
-- **REQ-23** : **Source de vérité Supabase** : les sauvegardes locales (`data/tombes.json`, `data/landmarks.json`, `data/alleys_status.json`) servent uniquement de miroir de secours ; seules les modifications explicitement effectuées hors-ligne (`pendingUpsertIds` / `pendingDeleteIds`) sont poussées lors de la reconnexion, empêchant toute réapparition de fiches supprimées ou fusionnées.
-- **REQ-24** : Export complet JSON avec contrôle d'intégrité SHA-256, test de restauration vérifié, export CSV (incluant `langueReference` et colonnes FR/AR) et téléchargement direct du Cahier des Charges (`/api/cahier-des-charges`).
-- **REQ-25** : Bot anti-pause Supabase automatique toutes les 24h (plus déclencheur webhook sécurisé `POST /api/cron/keepalive` protégé par `KEEPALIVE_CRON_SECRET`) afin de maintenir le projet Free Tier actif.
-- **REQ-26** : Journal d'audit administrateur traçant chaque action de modération, fusion, restauration, gestion de repères/allées, synchronisation et demande Loi n° 18-07.
-- **REQ-27** : **Schéma SQL Supabase v3.5** : la table `tombes` inclut directement `gps_accuracy NUMERIC`, `nom_fr TEXT`, `nom_ar TEXT`, `prenom_fr TEXT`, `prenom_ar TEXT`, `nom_conjoint_fr TEXT`, `nom_conjoint_ar TEXT`, `notes_fr TEXT`, `notes_ar TEXT` et `langue_reference TEXT DEFAULT 'fr'` ; la table `landmarks` inclut directement `est_praticable BOOLEAN NOT NULL DEFAULT TRUE`, sans mode dégradé.
+### Module 4 : Sécurité, Vie Privée, Photos et Diagnostic (REQ-19 à REQ-27)
+- **REQ-19** : **Conformité Loi n° 18-07** : collecte minimale, traitement des demandes via `admin_messages` et masquage des fiches `en_attente`.
+- **REQ-20** : **Upload sécurisé** (`/uploads/`, JPG/PNG/WebP ≤ 5 Mo, `finfo` + `getimagesize()`, UUID v4, exécution de scripts désactivée, rate limit 20/10 min).
+- **REQ-21** : **Protection SQL, anti-spam & entrées** : requêtes préparées PDO (`ATTR_EMULATE_PREPARES => false`), liste blanche des 10 tables et colonnes, rate limit `12/10 min` sur `POST` public, honeypot (`_hp`/`website`) et validation GPS stricte.
+- **REQ-22** : **Authentification administrateur** : Firebase Auth Google Sign-In + vérification RS256 côté PHP (`OWNER_ADMIN_EMAIL` / `admin_accounts`).
+- **REQ-23** : **Source de vérité unique MySQL (`geocimet_db`)** : aucun résidu Supabase ni Node.js dans le code applicatif, les types ou `.env.example`.
+- **REQ-24** : **Protection des secrets** : identifiants chargés hors dépôt (`/geocimet_secrets.php` ou `config.local.php`) ; exclusion automatique de `dist/assets/aistudio/`.
+- **REQ-25** : **CORS strict & en-têtes HTTP** (`nosniff`, `SAMEORIGIN`, `strict-origin-when-cross-origin`, `Options -Indexes`).
+- **REQ-26** : **Journal d'audit (`admin_audit_logs`)** traçant les actions de modération et demandes Loi n° 18-07.
+- **REQ-27** : **Diagnostic complet (`/api/diagnostic.php`)** vérifiant PHP 7.4+/extensions, PDO, les 10 tables, **toutes les colonnes attendues**, les compteurs et `/uploads/`.
+
+---
+
+## 5. Procédure de Déploiement & Mise à Niveau Plesk Icosnet
+
+1. **Base de données** :
+   - Nouvelle installation : importer `mysql_schema.sql` puis `mysql_import_data.sql` dans phpMyAdmin (`geocimet_db`).
+   - Base existante : importer **`mysql_upgrade_schema.sql`** (ajout idempotent des colonnes manquantes sans perte de données).
+2. **Secrets MySQL** : maintenir `/geocimet_secrets.php` (recommandé, hors `/httpdocs/`) ou `/httpdocs/api/config.local.php` avec `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`.
+3. **Déploiement CI/CD** : pousser `main` sur GitHub (`.github/workflows/deploy.yml` publie `dist/` sur `production`) puis déclencher *Pull now* dans Plesk Git.
+4. **Permissions & SSL** : vérifier `chmod 755` sur `/httpdocs/uploads/`, certificat Let's Encrypt actif sur `geocimetiere.org`, et domaines autorisés dans Firebase Auth.
+5. **Recette finale** : lancer **« Lancer le test en direct »** (ou `/api/diagnostic.php`) et confirmer que les 6 lignes (incluant **Vérification des colonnes MySQL**) sont au vert.
 
 ---
 
-## 2. Critères d'Acceptation (Acceptance Criteria)
+## 6. Critères d'Acceptation (AC-01 à AC-20)
 
-| Exigence | Critère de Validation | Statut |
-| :--- | :--- | :--- |
-| **AC-01** | La recherche publique retourne au maximum 1000 fiches, exige au moins 2 caractères sur le nom, et exclut les fiches sans nom ou propositions ciblées. | Validé |
-| **AC-02** | La recherche phonétique applique `nom OR nom_conjoint` en FR/AR (en ligne et hors-ligne), retourne la fiche sur saisie seule du nom d'époux et affiche le lien marital + le badge `Correspondance via nom d'époux`. | Validé |
-| **AC-03** | La fusion en masse des doublons s'exécute atomiquement via `/api/admin/tombes/bulk-merge` et reste définitivement persistée après redémarrage ou reconnexion. | Validé |
-| **AC-04** | La carte Leaflet gère sans erreur `Invalid LatLng (NaN, NaN)` les changements d'onglet mobile, le zoom, les allées fermées et les coordonnées invalides. | Validé |
-| **AC-05** | Le déclencheur `/api/cron/keepalive` répond `200 OK` uniquement avec un jeton `KEEPALIVE_CRON_SECRET` valide et la route `/api/cahier-des-charges` fournit la documentation à jour. | Validé |
-| **AC-06** | L'interface s'affiche correctement en mode RTL (arabe) et LTR (français) sur mobile et bureau. | Validé |
-| **AC-07** | Le bouton clavier virtuel arabe et les suggestions phonétiques latines → arabes fonctionnent sur la recherche et les formulaires sans perturber la saisie clavier normale. | Validé |
-| **AC-08** | La bascule administrateur d'une allée en « Fermée / Obstacle » met à jour la carte, les tuiles SVG et dévie le guidage piéton via un accès piéton praticable. | Validé |
-| **AC-09** | La calibration GPS bloque l'enregistrement lorsque `accuracy > 5 m`, n'autorise le forçage qu'entre `5 m` et `12 m` après `15 s`, transmet `gps_accuracy` à l'admin et exécute `clearWatch` dès validation/fermeture. | Validé |
-| **AC-10** | La saisie bilingue simultanée FR/AR propose en temps réel la translittération modifiable dans l'autre langue, enregistre `langue_reference` et affiche en priorité la langue choisie par le contributeur (fiches, carte, favoris et exports PNG/HTML/QR/CSV). | Validé |
-| **AC-11** | Toute modification poussée hors-ligne arrive côté serveur avec `statut: 'en_attente'` (ciblée via `cibleTombeId`) sans écraser de fiche validée ni recréer de fiche supprimée ou fusionnée. | Validé |
-| **AC-12** | La recherche combinée par année de décès (`± 2 ans`) et numéro de carré (`1–103`) fonctionne en ligne et hors-ligne avec panneau mobile repliable « Affiner / تصفية ». | Validé |
-| **AC-13** | La boussole magnétique temps réel du guidage piéton oriente la flèche vers l'accès piéton praticable puis la sépulture (avec bouton d'autorisation iOS Safari et bascule cap GPS). | Validé |
+| ID | Critère de Validation | Statut |
+| :--- | :--- | :---: |
+| **AC-01** | Recherche publique plafonnée à 1000 fiches, ≥ 2 caractères, excluant `en_attente`, `non_identifiee` et propositions ciblées. | Validé |
+| **AC-02** | Recherche phonétique `nom OR nom_conjoint` FR/AR (en ligne et hors-ligne) avec badge « Correspondance via nom d'époux ». | Validé |
+| **AC-03** | Corbeille 30 jours et fusion des doublons avec instantané de restauration (`trashed_tombes`). | Validé |
+| **AC-04** | Stabilité Leaflet sur mobile/bureau sans erreur `Invalid LatLng (NaN, NaN)`. | Validé |
+| **AC-05** | Téléchargement direct du Cahier des Charges v4.1 depuis `/CAHIER_DES_CHARGES.md`. | Validé |
+| **AC-06** | Interface bilingue RTL (arabe) / LTR (français) responsive mobile et bureau. | Validé |
+| **AC-07** | Clavier virtuel arabe et suggestions phonétiques temps réel fonctionnels. | Validé |
+| **AC-08** | Bascule admin d'une allée en « Fermée / Obstacle » persistée dans MySQL et prise en compte dans le guidage. | Validé |
+| **AC-09** | Calibration GPS assistée (`accuracy ≤ 5 m`, forçage `5–12 m` après 15 s) et `clearWatch`. | Validé |
+| **AC-10** | Saisie bilingue simultanée FR/AR, `langue_reference` et affichage prioritaire. | Validé |
+| **AC-11** | File hors-ligne poussant toute contribution avec `statut = 'en_attente'` (forcé côté PHP). | Validé |
+| **AC-12** | Filtres combinés année de décès (`± 2 ans`) et numéro de carré (`1–103`). | Validé |
+| **AC-13** | Boussole magnétique temps réel avec autorisation iOS Safari et bascule cap GPS. | Validé |
+| **AC-14** | Build Vite 100 % statique dans `dist/` sans Node.js ni Supabase, excluant `dist/assets/aistudio/` et les médias lourds du pré-cache Workbox. | Validé |
+| **AC-15** | API REST PDO (`public/api/*.php`) 100 % compatible **PHP 7.4.33** et **PHP 8.x**. | Validé |
+| **AC-16** | Diagnostic `/api/diagnostic.php` incluant la **vérification des colonnes MySQL** (`SHOW COLUMNS FROM`) + `mysql_upgrade_schema.sql` idempotent. | Validé |
+| **AC-17** | Anti-spam (rate limit HTTP `429` + honeypot), validation GPS stricte et prise en charge des tombes sans nom (`non_identifiee`). | Validé |
+| **AC-18** | Marque **Geo-Cimetière / جيو مقبرة** & URL canonique **`https://geocimetiere.org/`** alignées partout ; seul Aïn El Beïda est actif (7 autres cimetières d'Oran désactivés *« Bientôt disponible / قريباً »*). | Validé |
+| **AC-19** | Barre d'outils flottante de la carte allégée (1 ligne + menu `Outils` + rail vertical) sans chevauchement mobile. | Validé |
+| **AC-20** | Lecture native de `/demo-guide.mp4` dans `VideoGuidesModal` et mise à disposition du flyer A4 bilingue `/flyer-fr-ar.{html,png,pdf}`. | Validé |
 
 ---
-*Fin du Cahier des Charges v3.5 — Mémoire d'Aïn El Beïda*
+*Fin du Cahier des Charges v4.1.0-stable — Geo-Cimetière (`https://geocimetiere.org`)*

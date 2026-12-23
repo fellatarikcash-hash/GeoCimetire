@@ -127,9 +127,23 @@ SET @q = (SELECT IF(
 PREPARE s FROM @q; EXECUTE s; DEALLOCATE PREPARE s;
 
 SET @q = (SELECT IF(
+  EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'landmarks' AND COLUMN_NAME = 'near_carre'),
+  'SELECT 1',
+  'ALTER TABLE `landmarks` ADD COLUMN `near_carre` VARCHAR(120) DEFAULT NULL'
+));
+PREPARE s FROM @q; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @q = (SELECT IF(
   EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cemetery_landmarks' AND COLUMN_NAME = 'coordinates_json'),
   'SELECT 1',
   'ALTER TABLE `cemetery_landmarks` ADD COLUMN `coordinates_json` LONGTEXT DEFAULT NULL'
+));
+PREPARE s FROM @q; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @q = (SELECT IF(
+  EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cemetery_landmarks' AND COLUMN_NAME = 'near_carre'),
+  'SELECT 1',
+  'ALTER TABLE `cemetery_landmarks` ADD COLUMN `near_carre` VARCHAR(120) DEFAULT NULL'
 ));
 PREPARE s FROM @q; EXECUTE s; DEALLOCATE PREPARE s;
 
@@ -141,6 +155,23 @@ SET @q = (SELECT IF(
 PREPARE s FROM @q; EXECUTE s; DEALLOCATE PREPARE s;
 
 -- ----------------------------------------------------------------------------
--- 3. Nettoyage éventuel d'une ligne corrompue dans `trashed_tombes`
+-- 3. Table `signalements` : libellé de tombe & date de création
+-- ----------------------------------------------------------------------------
+SET @q = (SELECT IF(
+  EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'signalements' AND COLUMN_NAME = 'tombe_label'),
+  'SELECT 1',
+  'ALTER TABLE `signalements` ADD COLUMN `tombe_label` VARCHAR(255) DEFAULT NULL'
+));
+PREPARE s FROM @q; EXECUTE s; DEALLOCATE PREPARE s;
+
+SET @q = (SELECT IF(
+  EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'signalements' AND COLUMN_NAME = 'date_creation'),
+  'SELECT 1',
+  'ALTER TABLE `signalements` ADD COLUMN `date_creation` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP'
+));
+PREPARE s FROM @q; EXECUTE s; DEALLOCATE PREPARE s;
+
+-- ----------------------------------------------------------------------------
+-- 4. Nettoyage éventuel d'une ligne corrompue dans `trashed_tombes`
 -- ----------------------------------------------------------------------------
 DELETE FROM `trashed_tombes` WHERE TRIM(`tombe`) NOT LIKE '{%';

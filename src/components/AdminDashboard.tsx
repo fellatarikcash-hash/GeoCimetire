@@ -281,11 +281,11 @@ export function AdminDashboard({ onDataMutated }: AdminDashboardProps) {
       setTombes(tombesList);
       setDuplicates(detectPotentialDuplicates(tombesList));
       setSyncStatus({
-        mode: 'supabase',
-        supabaseConfigured: true,
-        supabaseReachable: true,
+        mode: 'mysql',
+        mysqlConfigured: true,
+        mysqlReachable: true,
         lastBackupAt: new Date().toISOString(),
-        lastSupabaseSyncAt: new Date().toISOString(),
+        lastSyncAt: new Date().toISOString(),
         pendingLocalSyncCount: 0,
         totalLocalRecords: tombesList.length,
       });
@@ -1120,18 +1120,18 @@ export function AdminDashboard({ onDataMutated }: AdminDashboardProps) {
         </div>
       </div>
 
-      {/* Automatic Local Backup & Real-Time Supabase Sync Status Strip */}
+      {/* Automatic Local Backup & MySQL Connection Status Strip */}
       {syncStatus && (
         <div className="bg-white border border-[#E4E2DC] rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start sm:items-center gap-2.5 text-xs">
             <div
               className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                syncStatus.mode === 'supabase'
+                syncStatus.mode === 'mysql'
                   ? 'bg-[#14532D]/10 text-[#14532D]'
                   : 'bg-[#FEF3C7] text-[#92400E]'
               }`}
             >
-              {syncStatus.mode === 'supabase' ? (
+              {syncStatus.mode === 'mysql' ? (
                 <Cloud className="w-4 h-4" aria-hidden="true" />
               ) : (
                 <DatabaseBackup className="w-4 h-4" aria-hidden="true" />
@@ -1139,7 +1139,7 @@ export function AdminDashboard({ onDataMutated }: AdminDashboardProps) {
             </div>
             <div>
               <p className="font-semibold text-[#18181B]">
-                {syncStatus.mode === 'supabase'
+                {syncStatus.mode === 'mysql'
                   ? 'Base MySQL (geocimet_db) connectée · API PHP PDO active'
                   : 'Sauvegarde de secours automatique active (MySQL non connecté ou en attente)'}
               </p>

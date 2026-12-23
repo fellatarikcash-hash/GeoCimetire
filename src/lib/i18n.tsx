@@ -5,7 +5,7 @@ export type AppLanguage = 'fr' | 'ar';
 const LANG_STORAGE_KEY = 'ain_el_beida_lang_v1';
 
 const FR_TRANSLATIONS = {
-  appName: 'Geo-Cimitier',
+  appName: 'Geo-Cimetière',
   cemeteryTitle: "Cimetière d'Aïn El Beïda",
   cemeterySubtitle: 'Oran, Algérie · 103 carrés délimités · Recherche privée & guidage GPS',
   navExplorer: 'Recherche & Carte',
@@ -281,7 +281,7 @@ const FR_TRANSLATIONS = {
 type TranslationKeys = keyof typeof FR_TRANSLATIONS;
 
 const AR_TRANSLATIONS: Record<TranslationKeys, string> = {
-  appName: 'ذاكرة عين البيضاء',
+  appName: 'جيو مقبرة',
   cemeteryTitle: 'مقبرة عين البيضاء',
   cemeterySubtitle: 'وهران، الجزائر · 103 مربعات محددة · بحث خاص وتوجيه GPS',
   navExplorer: 'البحث والخريطة',

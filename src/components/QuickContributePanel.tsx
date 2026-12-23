@@ -116,7 +116,7 @@ export function QuickContributePanel({
   const [savedResult, setSavedResult] = useState<{
     tombe: Tombe;
     mode: ContributionResultMode;
-    storageMode?: 'supabase' | 'local_backup';
+    storageMode?: 'mysql' | 'local_backup';
   } | null>(null);
 
   // Sync detected sub-zone and alley whenever user moves the pin inside the cemetery
@@ -259,7 +259,7 @@ export function QuickContributePanel({
     try {
       const { item: created, mode: rawMode } = await createPublicTombe(payload);
       const mode: ContributionResultMode = rawMode as ContributionResultMode;
-      setSavedResult({ tombe: created, mode, storageMode: 'supabase' });
+      setSavedResult({ tombe: created, mode, storageMode: 'mysql' });
       onCreated(created);
 
       const syncSuffix =

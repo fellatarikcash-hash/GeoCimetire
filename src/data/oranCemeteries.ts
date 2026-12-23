@@ -23,11 +23,14 @@ export interface OranCemeteryConfig {
   zones: CemeteryZone[];
   landmarks: CemeteryLandmark[];
   alleys: CemeteryAlley[];
+  /** Seuls les cimetières opérationnels (carte & base actives) ont available = true. */
+  available: boolean;
 }
 
 export const ORAN_MUSLIM_CEMETERIES: OranCemeteryConfig[] = [
   {
     id: 'ain-el-beida',
+    available: true,
     nomFr: "Cimetière d'Aïn El Beïda",
     nomAr: 'مقبرة عين البيضاء',
     communeFr: 'Oran / Es Sénia',
@@ -44,6 +47,7 @@ export const ORAN_MUSLIM_CEMETERIES: OranCemeteryConfig[] = [
   },
   {
     id: 'sidi-el-houari',
+    available: false,
     nomFr: 'Cimetière des Planteurs / Sidi El Houari',
     nomAr: 'مقبرة سيدي الهواري / بلانتور',
     communeFr: 'Oran',
@@ -242,6 +246,7 @@ export const ORAN_MUSLIM_CEMETERIES: OranCemeteryConfig[] = [
   },
   {
     id: 'sidi-chami',
+    available: false,
     nomFr: 'Cimetière de Sidi Chami',
     nomAr: 'مقبرة سيدي الشحمي',
     communeFr: 'Sidi Chami',
@@ -405,6 +410,7 @@ export const ORAN_MUSLIM_CEMETERIES: OranCemeteryConfig[] = [
   },
   {
     id: 'bir-el-djir',
+    available: false,
     nomFr: 'Cimetière de Bir El Djir',
     nomAr: 'مقبرة بئر الجير',
     communeFr: 'Bir El Djir',
@@ -568,6 +574,7 @@ export const ORAN_MUSLIM_CEMETERIES: OranCemeteryConfig[] = [
   },
   {
     id: 'el-kerma',
+    available: false,
     nomFr: "Cimetière d'El Kerma",
     nomAr: 'مقبرة الكرمة',
     communeFr: 'El Kerma',
@@ -688,6 +695,7 @@ export const ORAN_MUSLIM_CEMETERIES: OranCemeteryConfig[] = [
   },
   {
     id: 'es-senia',
+    available: false,
     nomFr: "Cimetière d'Es Sénia",
     nomAr: 'مقبرة السانية',
     communeFr: 'Es Sénia',
@@ -792,6 +800,7 @@ export const ORAN_MUSLIM_CEMETERIES: OranCemeteryConfig[] = [
   },
   {
     id: 'mers-el-kebir',
+    available: false,
     nomFr: 'Cimetière de Mers El Kébir',
     nomAr: 'مقبرة المرسى الكبير',
     communeFr: 'Mers El Kébir',
@@ -880,6 +889,7 @@ export const ORAN_MUSLIM_CEMETERIES: OranCemeteryConfig[] = [
   },
   {
     id: 'sidi-el-bachir',
+    available: false,
     nomFr: 'Cimetière de Sidi El Bachir',
     nomAr: 'مقبرة سيدي البشير',
     communeFr: 'Bir El Djir / Sidi El Bachir',
@@ -969,6 +979,12 @@ export const ORAN_MUSLIM_CEMETERIES: OranCemeteryConfig[] = [
 ];
 
 export const DEFAULT_ORAN_CEMETERY_ID = 'ain-el-beida';
+
+export function isCemeteryAvailable(id?: string | null): boolean {
+  if (!id) return false;
+  const found = ORAN_MUSLIM_CEMETERIES.find((c) => c.id === id);
+  return Boolean(found?.available);
+}
 
 export function getOranCemeteryById(id?: string | null): OranCemeteryConfig {
   if (!id) return ORAN_MUSLIM_CEMETERIES[0];

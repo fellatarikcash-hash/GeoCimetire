@@ -8,7 +8,10 @@ import {
   ALLEE_OPTIONS,
   REGION_BASE_OPTIONS,
 } from '../data/cemeteryZones.ts';
-import { ORAN_MUSLIM_CEMETERIES } from '../data/oranCemeteries.ts';
+import {
+  ORAN_MUSLIM_CEMETERIES,
+  isCemeteryAvailable,
+} from '../data/oranCemeteries.ts';
 import type { ContributionResultMode, Tombe } from '../types.ts';
 import {
   detectCemeteryLocation,
@@ -54,16 +57,21 @@ export function ContributeForm({
     [visibleCemeteryIds],
   );
 
+  const availableCemeteries = useMemo(
+    () => visibleCemeteries.filter((c) => isCemeteryAvailable(c.id)),
+    [visibleCemeteries],
+  );
+
   const [selectedCemeteryId, setSelectedCemeteryId] = useState<string>(() => {
-    if (activeCemeteryId && visibleCemeteries.some((c) => c.id === activeCemeteryId)) {
+    if (activeCemeteryId && availableCemeteries.some((c) => c.id === activeCemeteryId)) {
       return activeCemeteryId;
     }
-    return visibleCemeteries[0]?.id ?? ORAN_MUSLIM_CEMETERIES[0].id;
+    return availableCemeteries[0]?.id ?? ORAN_MUSLIM_CEMETERIES[0].id;
   });
 
   const currentCemetery = useMemo(
-    () => visibleCemeteries.find((c) => c.id === selectedCemeteryId) ?? visibleCemeteries[0] ?? ORAN_MUSLIM_CEMETERIES[0],
-    [visibleCemeteries, selectedCemeteryId],
+    () => availableCemeteries.find((c) => c.id === selectedCemeteryId) ?? availableCemeteries[0] ?? ORAN_MUSLIM_CEMETERIES[0],
+    [availableCemeteries, selectedCemeteryId],
   );
 
   const initialDetected = detectCemeteryLocation(
@@ -162,9 +170,9 @@ export function ContributeForm({
   }, [activeDuplicateQuery, latitude, longitude, nonIdentifiee]);
 
   useEffect(() => {
-    if (visibleCemeteries.length === 0) return;
-    if (!visibleCemeteries.some((c) => c.id === selectedCemeteryId)) {
-      const next = visibleCemeteries[0];
+    if (availableCemeteries.length === 0) return;
+    if (!availableCemeteries.some((c) => c.id === selectedCemeteryId)) {
+      const next = availableCemeteries[0];
       setSelectedCemeteryId(next.id);
       const d = detectCemeteryLocation(next.center[0], next.center[1], next.zones, next.perimeter, next.center);
       setLatitude(next.center[0]);
@@ -174,11 +182,15 @@ export function ContributeForm({
       setSecteur(d.secteur);
       setAllee(d.allee);
     }
-  }, [visibleCemeteries, selectedCemeteryId]);
+  }, [availableCemeteries, selectedCemeteryId]);
 
   useEffect(() => {
-    if (activeCemeteryId && visibleCemeteries.some((c) => c.id === activeCemeteryId) && activeCemeteryId !== selectedCemeteryId) {
-      const next = visibleCemeteries.find((c) => c.id === activeCemeteryId);
+    if (
+      activeCemeteryId &&
+      availableCemeteries.some((c) => c.id === activeCemeteryId) &&
+      activeCemeteryId !== selectedCemeteryId
+    ) {
+      const next = availableCemeteries.find((c) => c.id === activeCemeteryId);
       if (next) {
         setSelectedCemeteryId(next.id);
         const d = detectCemeteryLocation(next.center[0], next.center[1], next.zones, next.perimeter, next.center);
@@ -190,7 +202,7 @@ export function ContributeForm({
         setAllee(d.allee);
       }
     }
-  }, [activeCemeteryId, visibleCemeteries]);
+  }, [activeCemeteryId, availableCemeteries]);
 
   const detectedZone = useMemo(
     () =>
@@ -232,6 +244,7 @@ export function ContributeForm({
   };
 
   const handleSelectCemeteryChange = (nextId: string) => {
+    if (!isCemeteryAvailable(nextId)) return;
     const next = visibleCemeteries.find((c) => c.id === nextId);
     if (!next) return;
     setSelectedCemeteryId(next.id);
@@ -544,11 +557,18 @@ export function ContributeForm({
                   onChange={(e) => handleSelectCemeteryChange(e.target.value)}
                   className="w-full min-h-[44px] px-3 py-2 bg-[#F7F6F2] border border-[#D4D0C5] rounded-xl text-sm font-medium text-[#18181B] focus:outline-none focus:bg-white focus:border-[#14532D]"
                 >
-                  {visibleCemeteries.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {lang === 'ar' ? `${c.nomAr} — ${c.communeAr}` : `${c.nomFr} — ${c.communeFr}`}
-                    </option>
-                  ))}
+                  {visibleCemeteries.map((c) => {
+                    const available = isCemeteryAvailable(c.id);
+                    const label =
+                      lang === 'ar' ? `${c.nomAr} — ${c.communeAr}` : `${c.nomFr} — ${c.communeFr}`;
+                    return (
+                      <option key={c.id} value={c.id} disabled={!available}>
+                        {available
+                          ? label
+                          : `${label} (${lang === 'ar' ? 'قريباً' : 'Bientôt disponible'})`}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 

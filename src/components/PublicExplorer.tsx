@@ -60,7 +60,7 @@ import { CemeteryMap } from './CemeteryMap.tsx';
 import { DeceasedDetailCard } from './DeceasedDetailCard.tsx';
 import { OfflineMapExportModal } from './OfflineMapExportModal.tsx';
 import { QuickContributePanel, type DraftPin } from './QuickContributePanel.tsx';
-import { VideoGuidesModal } from './VideoGuidesModal.tsx';
+import { VideoGuidesModal, type VideoGuideTab } from './VideoGuidesModal.tsx';
 
 interface PublicExplorerProps {
   tombes: Tombe[];
@@ -140,7 +140,7 @@ export function PublicExplorer({
   const [syncingFavorites, setSyncingFavorites] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [videoModalOpen, setVideoModalOpen] = useState(false);
-  const [videoInitialTab, setVideoInitialTab] = useState<'contribute' | 'search'>('contribute');
+  const [videoInitialTab, setVideoInitialTab] = useState<VideoGuideTab>('demo');
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -1134,36 +1134,63 @@ export function PublicExplorer({
                 )}
 
                 {/* Video Guides Quick Banner Cards */}
-                <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-2">
                   <button
                     type="button"
                     onClick={() => {
-                      setVideoInitialTab('contribute');
+                      setVideoInitialTab('demo');
                       setVideoModalOpen(true);
                     }}
-                    className="p-3 bg-gradient-to-br from-[#14532D]/10 to-[#14532D]/5 hover:from-[#14532D]/15 hover:to-[#14532D]/10 border border-[#14532D]/30 rounded-2xl text-start cursor-pointer transition-all space-y-1 shadow-sm"
+                    className="w-full p-3 bg-[#14532D] hover:bg-[#166534] text-white rounded-2xl text-start cursor-pointer transition-colors flex items-center gap-3 shadow-sm"
                   >
-                    <div className="w-7 h-7 rounded-lg bg-[#14532D] text-white flex items-center justify-center">
-                      <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                    <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                      <Play className="w-4 h-4 fill-current text-[#FDE047]" aria-hidden="true" />
                     </div>
-                    <p className="text-xs font-bold text-[#14532D]">{t('videoGuideContributeTitle')}</p>
-                    <p className="text-[10px] text-[#52525B]">{lang === 'ar' ? 'شاهد فيديو الإرشاد' : 'Guide vidéo · 45s'}</p>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold truncate">
+                        {lang === 'ar'
+                          ? 'مشاهدة الفيديو التوضيحي الحقيقي (38 ثانية)'
+                          : 'Regarder la vidéo démo réelle (38 s)'}
+                      </p>
+                      <p className="text-[10px] text-emerald-100 truncate">
+                        {lang === 'ar'
+                          ? 'البحث، الخريطة بالأقمار الصناعية، التوجيه والمساهمة'
+                          : 'Recherche FR/AR, satellite, guidage et ajout GPS'}
+                      </p>
+                    </div>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setVideoInitialTab('search');
-                      setVideoModalOpen(true);
-                    }}
-                    className="p-3 bg-gradient-to-br from-blue-600/10 to-blue-600/5 hover:from-blue-600/15 hover:to-blue-600/10 border border-blue-600/30 rounded-2xl text-start cursor-pointer transition-all space-y-1 shadow-sm"
-                  >
-                    <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center">
-                      <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-                    </div>
-                    <p className="text-xs font-bold text-blue-900">{t('videoGuideSearchFavoritesTitle')}</p>
-                    <p className="text-[10px] text-[#52525B]">{lang === 'ar' ? 'شاهد فيديو البحث' : 'Guide vidéo · 45s'}</p>
-                  </button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVideoInitialTab('contribute');
+                        setVideoModalOpen(true);
+                      }}
+                      className="p-3 bg-gradient-to-br from-[#14532D]/10 to-[#14532D]/5 hover:from-[#14532D]/15 hover:to-[#14532D]/10 border border-[#14532D]/30 rounded-2xl text-start cursor-pointer transition-all space-y-1 shadow-sm"
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-[#14532D] text-white flex items-center justify-center">
+                        <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                      </div>
+                      <p className="text-xs font-bold text-[#14532D]">{t('videoGuideContributeTitle')}</p>
+                      <p className="text-[10px] text-[#52525B]">{lang === 'ar' ? 'شرح خطوة بخطوة' : 'Guide interactif · 3 étapes'}</p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVideoInitialTab('search');
+                        setVideoModalOpen(true);
+                      }}
+                      className="p-3 bg-gradient-to-br from-blue-600/10 to-blue-600/5 hover:from-blue-600/15 hover:to-blue-600/10 border border-blue-600/30 rounded-2xl text-start cursor-pointer transition-all space-y-1 shadow-sm"
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center">
+                        <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                      </div>
+                      <p className="text-xs font-bold text-blue-900">{t('videoGuideSearchFavoritesTitle')}</p>
+                      <p className="text-[10px] text-[#52525B]">{lang === 'ar' ? 'شرح خطوة بخطوة' : 'Guide interactif · 3 étapes'}</p>
+                    </button>
+                  </div>
                 </div>
 
                 {/* « Mes favoris (Hors ligne) » (Up to 50, groups, sync, offline map preloading, export/import) */}

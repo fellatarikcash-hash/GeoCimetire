@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { MapPin, Search, PlusCircle, Heart, ShieldCheck, Compass, Sparkles, QrCode } from 'lucide-react';
 import { useI18n } from '../lib/i18n.tsx';
-import { ORAN_MUSLIM_CEMETERIES } from '../data/oranCemeteries.ts';
+import {
+  DEFAULT_ORAN_CEMETERY_ID,
+  ORAN_MUSLIM_CEMETERIES,
+  isCemeteryAvailable,
+} from '../data/oranCemeteries.ts';
 import { fetchCemeteries, fetchWilayas } from '../lib/phpApi.ts';
 import type { AppView } from './TopBar.tsx';
 
@@ -77,19 +81,21 @@ export function LandingView({
   const visibleCemeteries = visibleCemeteryIds
     ? cimetieres.filter((c) => visibleCemeteryIds.includes(c.id))
     : cimetieres;
+  const availableCemeteries = visibleCemeteries.filter((c) => isCemeteryAvailable(c.id));
+  const comingSoonCount = visibleCemeteries.length - availableCemeteries.length;
 
   useEffect(() => {
-    if (visibleCemeteries.length === 0) {
+    if (availableCemeteries.length === 0) {
       if (selectedCemeteryId !== '') setSelectedCemeteryId('');
       return;
     }
-    if (!visibleCemeteries.some((c) => c.id === selectedCemeteryId)) {
-      setSelectedCemeteryId(visibleCemeteries[0].id);
+    if (!availableCemeteries.some((c) => c.id === selectedCemeteryId)) {
+      setSelectedCemeteryId(availableCemeteries[0]?.id ?? DEFAULT_ORAN_CEMETERY_ID);
     }
-  }, [visibleCemeteries, selectedCemeteryId]);
+  }, [availableCemeteries, selectedCemeteryId]);
 
   const handleExploreCemetery = () => {
-    if (!selectedCemeteryId || visibleCemeteries.length === 0) return;
+    if (!selectedCemeteryId || !isCemeteryAvailable(selectedCemeteryId)) return;
     onSelectCemetery(selectedCemeteryId);
     onNavigate('explorer');
   };
@@ -180,19 +186,43 @@ export function LandingView({
                       : 'Aucun cimetière n’est actuellement affiché au public. Un administrateur peut les réactiver depuis la gestion.'}
                   </div>
                 ) : (
-                  <select
-                    id="landing-cemetery-select"
-                    value={selectedCemeteryId}
-                    onChange={(e) => setSelectedCemeteryId(e.target.value)}
-                    disabled={loadingCemeteries}
-                    className="w-full px-4 py-3 rounded-xl border border-[#D4D0C5] bg-[#F7F6F2] text-sm text-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#14532D] cursor-pointer"
-                  >
-                    {visibleCemeteries.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {lang === 'ar' ? `${c.nom_ar} — ${c.commune_ar}` : `${c.nom_fr} — ${c.commune_fr} (${c.wilaya_code})`}
-                      </option>
-                    ))}
-                  </select>
+                  <>
+                    <select
+                      id="landing-cemetery-select"
+                      value={selectedCemeteryId}
+                      onChange={(e) => {
+                        if (isCemeteryAvailable(e.target.value)) {
+                          setSelectedCemeteryId(e.target.value);
+                        }
+                      }}
+                      disabled={loadingCemeteries || availableCemeteries.length === 0}
+                      className="w-full px-4 py-3 rounded-xl border border-[#D4D0C5] bg-[#F7F6F2] text-sm text-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#14532D] cursor-pointer"
+                    >
+                      {visibleCemeteries.map((c) => {
+                        const available = isCemeteryAvailable(c.id);
+                        const label =
+                          lang === 'ar'
+                            ? `${c.nom_ar} — ${c.commune_ar}`
+                            : `${c.nom_fr} — ${c.commune_fr} (${c.wilaya_code})`;
+                        return (
+                          <option key={c.id} value={c.id} disabled={!available}>
+                            {available
+                              ? label
+                              : `${label} (${lang === 'ar' ? 'قريباً' : 'Bientôt disponible'})`}
+                          </option>
+                        );
+                      })}
+                    </select>
+                    {comingSoonCount > 0 && (
+                      <p className="mt-2 text-xs text-[#52525B] leading-relaxed">
+                        {lang === 'ar'
+                          ? `مقبرة عين البيضاء متاحة حالياً؛ ستكون المقابر الأخرى بوهران (${comingSoonCount}) متاحة قريباً.`
+                          : comingSoonCount === 1
+                            ? 'Aïn El Beïda est actuellement ouvert ; un autre cimetière d’Oran sera disponible prochainement.'
+                            : `Aïn El Beïda est actuellement ouvert ; les ${comingSoonCount} autres cimetières d’Oran seront disponibles prochainement.`}
+                      </p>
+                    )}
+                  </>
                 )}
               </div>
             </div>
@@ -200,7 +230,7 @@ export function LandingView({
             <button
               type="button"
               onClick={handleExploreCemetery}
-              disabled={visibleCemeteries.length === 0 || !selectedCemeteryId}
+              disabled={availableCemeteries.length === 0 || !isCemeteryAvailable(selectedCemeteryId)}
               className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-[#14532D] hover:bg-[#166534] disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl shadow-md transition-colors cursor-pointer"
             >
               <Compass className="w-5 h-5" aria-hidden="true" />

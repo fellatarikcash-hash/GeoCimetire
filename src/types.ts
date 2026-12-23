@@ -38,14 +38,14 @@ export type ContributionResultMode =
   | 'immediate_identified'
   | 'immediate_unnamed';
 
-export type StorageSyncMode = 'supabase' | 'local_backup';
+export type StorageSyncMode = 'mysql' | 'local_backup';
 
 export interface StorageSyncStatus {
   mode: StorageSyncMode;
-  supabaseConfigured: boolean;
-  supabaseReachable: boolean;
+  mysqlConfigured: boolean;
+  mysqlReachable: boolean;
   lastBackupAt: string | null;
-  lastSupabaseSyncAt: string | null;
+  lastSyncAt: string | null;
   pendingLocalSyncCount: number;
   totalLocalRecords: number;
 }
@@ -174,8 +174,8 @@ export type AdminAuditAction =
   | 'loi_18_07_traite'
   | 'admin_ajoute'
   | 'admin_revoque'
-  | 'sync_supabase'
-  | 'bot_keepalive'
+  | 'sync_mysql'
+  | 'health_check'
   | 'reperes_modifies'
   | 'cimetieres_modifies'
   | 'export_csv';

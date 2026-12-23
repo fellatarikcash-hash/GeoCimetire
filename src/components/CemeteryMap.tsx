@@ -13,6 +13,7 @@ import {
   Moon,
   Navigation,
   Plus,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import {
@@ -24,6 +25,7 @@ import {
 import {
   ORAN_MUSLIM_CEMETERIES,
   getOranCemeteryById,
+  isCemeteryAvailable,
   type OranCemeteryConfig,
 } from '../data/oranCemeteries.ts';
 import {
@@ -405,7 +407,29 @@ export function CemeteryMap({
 
   const [showZones, setShowZones] = useState(true);
   const [showLandmarks, setShowLandmarks] = useState(true);
+  const [mapOptionsOpen, setMapOptionsOpen] = useState(false);
+  const mapOptionsRef = useRef<HTMLDivElement | null>(null);
   const [currentZoom, setCurrentZoom] = useState(CEMETERY_DEFAULT_ZOOM);
+
+  useEffect(() => {
+    if (!mapOptionsOpen) return;
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      if (mapOptionsRef.current && !mapOptionsRef.current.contains(e.target as Node)) {
+        setMapOptionsOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMapOptionsOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mapOptionsOpen]);
   const [viewportBounds, setViewportBounds] = useState<{
     south: number;
     north: number;
@@ -1433,15 +1457,15 @@ export function CemeteryMap({
     >
       <div ref={containerRef} className="w-full h-full" />
 
-      {/* Top-right Map Controls */}
+      {/* Top-right Map Controls (streamlined single row + collapsible layers popover + compact icon rail) */}
       <div className="absolute top-3 end-3 z-[400] flex flex-col items-end gap-2">
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex items-center justify-end gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() =>
               contributeMode ? onCancelContributeMode() : onStartContributeMode()
             }
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border shadow-md transition-colors min-h-[40px] whitespace-nowrap cursor-pointer ${
+            className={`hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border shadow-md transition-colors min-h-[40px] whitespace-nowrap cursor-pointer ${
               contributeMode
                 ? 'bg-[#18181B] text-white border-[#18181B]'
                 : 'bg-[#14532D] hover:bg-[#166534] text-white border-[#14532D]'
@@ -1463,12 +1487,12 @@ export function CemeteryMap({
           <div
             role="group"
             aria-label={t('mapTab')}
-            className="flex items-center p-1 bg-white border border-[#D4D0C5] rounded-xl shadow-md"
+            className="flex items-center p-1 bg-white/95 backdrop-blur-sm border border-[#D4D0C5] rounded-xl shadow-md"
           >
             <button
               type="button"
               onClick={() => setBaseLayer('osm')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[34px] cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[32px] sm:min-h-[34px] cursor-pointer ${
                 baseLayer === 'osm'
                   ? 'bg-[#14532D] text-white'
                   : 'text-[#27272A] hover:bg-[#F4F3EE]'
@@ -1479,7 +1503,7 @@ export function CemeteryMap({
             <button
               type="button"
               onClick={() => setBaseLayer('satellite')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[34px] cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 min-h-[32px] sm:min-h-[34px] cursor-pointer ${
                 baseLayer === 'satellite'
                   ? 'bg-[#14532D] text-white'
                   : 'text-[#27272A] hover:bg-[#F4F3EE]'
@@ -1488,95 +1512,188 @@ export function CemeteryMap({
               {t('satellite')}
             </button>
           </div>
+
+          <div ref={mapOptionsRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setMapOptionsOpen((prev) => !prev)}
+              aria-expanded={mapOptionsOpen}
+              aria-haspopup="menu"
+              aria-label={lang === 'ar' ? 'طبقات وأدوات الخريطة' : 'Couches et outils de carte'}
+              title={lang === 'ar' ? 'طبقات وأدوات الخريطة' : 'Couches et outils de carte'}
+              className={`relative inline-flex items-center justify-center gap-1.5 min-w-[40px] h-10 px-2.5 text-xs font-semibold rounded-xl border shadow-md transition-colors cursor-pointer ${
+                mapOptionsOpen
+                  ? 'bg-[#18181B] text-white border-[#18181B]'
+                  : 'bg-white/95 backdrop-blur-sm text-[#18181B] hover:text-[#14532D] border-[#D4D0C5]'
+              }`}
+            >
+              <SlidersHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="hidden md:inline whitespace-nowrap">
+                {isPreloadingNow
+                  ? `${preloadPercent}%`
+                  : lang === 'ar'
+                    ? 'الأدوات'
+                    : 'Outils'}
+              </span>
+              {(!showZones || !showLandmarks || nightMode || isPreloadingNow) && !mapOptionsOpen && (
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-1.5 end-1.5 w-2 h-2 rounded-full ${
+                    isPreloadingNow ? 'bg-[#D97706] animate-pulse' : 'bg-[#14532D]'
+                  }`}
+                />
+              )}
+            </button>
+
+            {mapOptionsOpen && (
+              <div
+                role="menu"
+                className="absolute top-12 end-0 w-60 bg-white border border-[#D4D0C5] rounded-2xl shadow-xl p-2 space-y-1 z-[420]"
+              >
+                <p className="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold text-[#52525B] uppercase tracking-wider border-b border-[#EFECE6]">
+                  {lang === 'ar' ? 'طبقات الخريطة' : 'Couches & Affichage'}
+                </p>
+
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={showZones}
+                  onClick={() => setShowZones((prev) => !prev)}
+                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium text-[#18181B] hover:bg-[#F7F6F2] transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-[#14532D]" aria-hidden="true" />
+                    <span>{t('carres')}</span>
+                  </span>
+                  <span
+                    className={`w-5 h-5 rounded-md border flex items-center justify-center ${
+                      showZones
+                        ? 'bg-[#14532D] border-[#14532D] text-white'
+                        : 'border-[#D4D0C5] bg-white'
+                    }`}
+                  >
+                    {showZones && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={showLandmarks}
+                  onClick={() => setShowLandmarks((prev) => !prev)}
+                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium text-[#18181B] hover:bg-[#F7F6F2] transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Landmark className="w-4 h-4 text-[#14532D]" aria-hidden="true" />
+                    <span>{t('landmarksBtn')}</span>
+                  </span>
+                  <span
+                    className={`w-5 h-5 rounded-md border flex items-center justify-center ${
+                      showLandmarks
+                        ? 'bg-[#14532D] border-[#14532D] text-white'
+                        : 'border-[#D4D0C5] bg-white'
+                    }`}
+                  >
+                    {showLandmarks && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={nightMode}
+                  onClick={() => setNightMode((prev) => !prev)}
+                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium text-[#18181B] hover:bg-[#F7F6F2] transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Moon className="w-4 h-4 text-[#14532D]" aria-hidden="true" />
+                    <span>{t('nightModeBtn')}</span>
+                  </span>
+                  <span
+                    className={`w-5 h-5 rounded-md border flex items-center justify-center ${
+                      nightMode
+                        ? 'bg-[#18181B] border-[#18181B] text-[#FDE047]'
+                        : 'border-[#D4D0C5] bg-white'
+                    }`}
+                  >
+                    {nightMode && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                  </span>
+                </button>
+
+                <div className="pt-1 border-t border-[#EFECE6]">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handlePreloadOfflineTiles}
+                    disabled={isPreloadingNow}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer disabled:opacity-75 ${
+                      offlineMapReady && !isPreloadingNow
+                        ? 'bg-[#14532D]/10 text-[#14532D]'
+                        : 'bg-[#F7F6F2] hover:bg-[#EFECE6] text-[#18181B]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      {offlineMapReady && !isPreloadingNow ? (
+                        <Check className="w-4 h-4 text-[#14532D]" aria-hidden="true" />
+                      ) : (
+                        <Download className="w-4 h-4 text-[#14532D]" aria-hidden="true" />
+                      )}
+                      <span className="tabular-nums">
+                        {isPreloadingNow
+                          ? `${t('offlineMapLoading')} ${preloadPercent}%`
+                          : offlineMapReady
+                            ? t('offlineMapReady')
+                            : t('offlineMapBtn')}
+                      </span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-1.5">
-          {/* On-demand Offline Map Tile Preloader Button */}
+        {/* Compact vertical utility rail */}
+        <div className="flex flex-col items-end gap-1.5">
           <button
             type="button"
-            onClick={handlePreloadOfflineTiles}
-            disabled={isPreloadingNow}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border shadow-md transition-colors min-h-[40px] whitespace-nowrap cursor-pointer disabled:opacity-80 ${
-              offlineMapReady && !isPreloadingNow
-                ? 'bg-[#14532D]/10 text-[#14532D] border-[#14532D]/40 bg-white'
-                : 'bg-white text-[#27272A] hover:text-[#14532D] border-[#D4D0C5]'
+            onClick={() =>
+              contributeMode ? onCancelContributeMode() : onStartContributeMode()
+            }
+            className={`sm:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl border shadow-md transition-colors cursor-pointer ${
+              contributeMode
+                ? 'bg-[#18181B] text-white border-[#18181B]'
+                : 'bg-[#14532D] hover:bg-[#166534] text-white border-[#14532D]'
             }`}
-            title={offlineMapReady ? t('offlineMapReady') : t('offlineMapBtn')}
+            title={contributeMode ? t('quitAdd') : t('addOnMapBtn')}
+            aria-label={contributeMode ? t('quitAdd') : t('addOnMapBtn')}
           >
-            {offlineMapReady && !isPreloadingNow ? (
-              <Check className="w-3.5 h-3.5 text-[#14532D]" aria-hidden="true" />
+            {contributeMode ? (
+              <X className="w-4 h-4" aria-hidden="true" />
             ) : (
-              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              <Plus className="w-4 h-4" aria-hidden="true" />
             )}
-            <span className="tabular-nums">
-              {isPreloadingNow
-                ? `${t('offlineMapLoading')} ${preloadPercent}%`
-                : offlineMapReady
-                  ? t('offlineMapReady')
-                  : t('offlineMapBtn')}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowLandmarks((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border shadow-md transition-colors min-h-[40px] whitespace-nowrap cursor-pointer ${
-              showLandmarks
-                ? 'bg-white text-[#14532D] border-[#14532D]/40'
-                : 'bg-white text-[#52525B] border-[#D4D0C5]'
-            }`}
-          >
-            <Landmark className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{t('landmarksBtn')}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowZones((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border shadow-md transition-colors min-h-[40px] whitespace-nowrap cursor-pointer ${
-              showZones
-                ? 'bg-white text-[#14532D] border-[#14532D]/40'
-                : 'bg-white text-[#52525B] border-[#D4D0C5]'
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{t('carres')}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setNightMode((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border shadow-md transition-colors min-h-[40px] whitespace-nowrap cursor-pointer ${
-              nightMode
-                ? 'bg-[#18181B] text-[#FDE047] border-[#3F3F46]'
-                : 'bg-white text-[#52525B] border-[#D4D0C5] hover:text-[#18181B]'
-            }`}
-            title={nightMode ? t('nightModeOn') : t('nightModeBtn')}
-            aria-label={nightMode ? t('nightModeOn') : t('nightModeBtn')}
-          >
-            <Moon className={`w-3.5 h-3.5 ${nightMode ? 'text-[#FDE047]' : ''}`} aria-hidden="true" />
-            <span className="hidden md:inline">{t('nightModeBtn')}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleRecenter}
-            className="inline-flex items-center justify-center w-10 h-10 bg-white text-[#18181B] hover:text-[#14532D] border border-[#D4D0C5] rounded-xl shadow-md transition-colors cursor-pointer"
-            title={t('recenterTitle')}
-            aria-label={t('recenterTitle')}
-          >
-            <Crosshair className="w-4 h-4" aria-hidden="true" />
           </button>
 
           <button
             type="button"
             onClick={onLocateUser}
             disabled={locatingUser}
-            className="inline-flex items-center justify-center w-10 h-10 bg-white text-[#18181B] hover:text-[#14532D] border border-[#D4D0C5] rounded-xl shadow-md transition-colors disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center justify-center w-10 h-10 bg-white/95 backdrop-blur-sm text-[#18181B] hover:text-[#14532D] border border-[#D4D0C5] rounded-xl shadow-md transition-colors disabled:opacity-60 cursor-pointer"
             title={t('locateMeTitle')}
             aria-label={t('locateMeTitle')}
           >
             <LocateFixed className="w-4 h-4" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRecenter}
+            className="inline-flex items-center justify-center w-10 h-10 bg-white/95 backdrop-blur-sm text-[#18181B] hover:text-[#14532D] border border-[#D4D0C5] rounded-xl shadow-md transition-colors cursor-pointer"
+            title={t('recenterTitle')}
+            aria-label={t('recenterTitle')}
+          >
+            <Crosshair className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -1669,26 +1786,37 @@ export function CemeteryMap({
 
       {/* Cemetery Selector pill when in normal overview */}
       {!contributeMode && !guidanceActive && !activeCarreZone && onSelectCemeteryId && visibleCemeteries.length > 0 && (
-        <div className="absolute top-3 start-3 z-[400] max-w-[270px] sm:max-w-xs">
+        <div className="absolute top-3 start-3 z-[400] max-w-[calc(100%-11.5rem)] sm:max-w-xs">
           <div className="bg-white/95 backdrop-blur-sm border border-[#14532D]/35 rounded-xl shadow-md p-1.5 flex items-center gap-2">
-            <span className="text-[#14532D] text-xs font-semibold px-2 shrink-0">
+            <span className="hidden sm:inline text-[#14532D] text-xs font-semibold px-2 shrink-0">
               {lang === 'ar' ? 'المقبرة' : 'Cimetière'}
             </span>
             <select
               value={
-                visibleCemeteries.some((c) => c.id === selectedCemeteryId)
+                visibleCemeteries.some((c) => c.id === selectedCemeteryId && isCemeteryAvailable(c.id))
                   ? selectedCemeteryId
-                  : (visibleCemeteries[0]?.id ?? '')
+                  : (visibleCemeteries.find((c) => isCemeteryAvailable(c.id))?.id ?? '')
               }
-              onChange={(e) => onSelectCemeteryId(e.target.value)}
+              onChange={(e) => {
+                if (isCemeteryAvailable(e.target.value)) {
+                  onSelectCemeteryId(e.target.value);
+                }
+              }}
               className="bg-[#F8F9FA] text-xs font-bold text-[#18181B] border border-[#E5E7EB] rounded-lg px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#14532D] cursor-pointer truncate w-full"
               aria-label={lang === 'ar' ? 'اختر المقبرة' : 'Choisir le cimetière'}
             >
-              {visibleCemeteries.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {lang === 'ar' ? `${c.nomAr} (${c.communeAr})` : `${c.nomFr} (${c.communeFr})`}
-                </option>
-              ))}
+              {visibleCemeteries.map((c) => {
+                const available = isCemeteryAvailable(c.id);
+                const label =
+                  lang === 'ar' ? `${c.nomAr} (${c.communeAr})` : `${c.nomFr} (${c.communeFr})`;
+                return (
+                  <option key={c.id} value={c.id} disabled={!available}>
+                    {available
+                      ? label
+                      : `${label} (${lang === 'ar' ? 'قريباً' : 'Bientôt disponible'})`}
+                  </option>
+                );
+              })}
             </select>
           </div>
         </div>

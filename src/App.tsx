@@ -13,7 +13,11 @@ import { preloadCemeteryMapTiles } from './lib/tilePreloader.ts';
 import { decodeOfflineShareHash } from './lib/offlineMapExport.ts';
 import { readSavedProches, syncSavedProcheIfPresent } from './lib/favorites.ts';
 import { CEMETERY_ALLEYS, CEMETERY_LANDMARKS } from './data/cemeteryLandmarks.ts';
-import { ORAN_MUSLIM_CEMETERIES } from './data/oranCemeteries.ts';
+import {
+  DEFAULT_ORAN_CEMETERY_ID,
+  ORAN_MUSLIM_CEMETERIES,
+  isCemeteryAvailable,
+} from './data/oranCemeteries.ts';
 import {
   fetchCemeteries,
   fetchLandmarksAndAlleys,
@@ -98,7 +102,9 @@ function getInitialCemeteryId(): string | null {
     const params = new URLSearchParams(window.location.search);
     const id = params.get('cimetiere');
     if (!id) return null;
-    return ORAN_MUSLIM_CEMETERIES.some((c) => c.id === id) ? id : null;
+    return ORAN_MUSLIM_CEMETERIES.some((c) => c.id === id) && isCemeteryAvailable(id)
+      ? id
+      : null;
   } catch {
     return null;
   }
@@ -152,9 +158,11 @@ export default function App() {
       const list = await fetchCemeteries();
       const ids = list.filter((c) => c.visible).map((c) => c.id);
       setVisibleCemeteryIds(ids);
-      setActiveCemeteryId((prev) =>
-        ids.length > 0 && !ids.includes(prev) ? ids[0] : prev,
-      );
+      setActiveCemeteryId((prev) => {
+        if (isCemeteryAvailable(prev) && ids.includes(prev)) return prev;
+        const firstAvailable = ids.find((id) => isCemeteryAvailable(id));
+        return firstAvailable ?? DEFAULT_ORAN_CEMETERY_ID;
+      });
     } catch {
       // Keep cached list when offline
     }
@@ -406,7 +414,7 @@ export default function App() {
   }, []);
 
   const handleSelectCemetery = useCallback((cemeteryId: string) => {
-    setActiveCemeteryId(cemeteryId || 'ain-el-beida');
+    setActiveCemeteryId(isCemeteryAvailable(cemeteryId) ? cemeteryId : DEFAULT_ORAN_CEMETERY_ID);
     setActiveView('explorer');
   }, []);
 
@@ -496,7 +504,9 @@ export default function App() {
           onOpenAbout={() => setActiveView('about')}
           initialSelectedId={focusedTombeId}
           selectedCemeteryId={activeCemeteryId}
-          onSelectCemeteryId={setActiveCemeteryId}
+          onSelectCemeteryId={(cemId) => {
+            if (isCemeteryAvailable(cemId)) setActiveCemeteryId(cemId);
+          }}
           visibleCemeteryIds={visibleCemeteryIds}
         />
       )}

@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import { Check, Copy, Download, FileText, PlayCircle, Printer, QrCode, Share2, X } from 'lucide-react';
-import { ORAN_MUSLIM_CEMETERIES } from '../data/oranCemeteries.ts';
+import {
+  ORAN_MUSLIM_CEMETERIES,
+  isCemeteryAvailable,
+} from '../data/oranCemeteries.ts';
 import { useI18n } from '../lib/i18n.tsx';
 
 interface AppQrModalProps {
@@ -128,7 +131,10 @@ export function AppQrModal({
   useEffect(() => {
     if (!open) return;
     setCopied(false);
-    if (targetScope !== 'app' && !visibleCemeteries.some((c) => c.id === targetScope)) {
+    if (
+      targetScope !== 'app' &&
+      (!isCemeteryAvailable(targetScope) || !visibleCemeteries.some((c) => c.id === targetScope))
+    ) {
       setTargetScope('app');
     }
   }, [open, targetScope, visibleCemeteries]);
@@ -284,7 +290,12 @@ export function AppQrModal({
             <select
               id="app-qr-scope"
               value={targetScope}
-              onChange={(e) => setTargetScope(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                if (next === 'app' || isCemeteryAvailable(next)) {
+                  setTargetScope(next);
+                }
+              }}
               className="w-full min-h-[42px] px-3 py-2 bg-[#F7F6F2] border border-[#D4D0C5] rounded-xl text-xs sm:text-sm font-medium text-[#18181B] focus:outline-none focus:border-[#14532D] cursor-pointer"
             >
               <option value="app">
@@ -292,12 +303,25 @@ export function AppQrModal({
                   ? 'التطبيق بالكامل (الصفحة الرئيسية)'
                   : 'Application complète (Page d’accueil)'}
               </option>
-              {visibleCemeteries.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {isAr ? `مباشرة: ${c.nomAr}` : `Accès direct : ${c.nomFr}`}
-                  {defaultCemeteryId === c.id ? (isAr ? ' (المحدد)' : ' (actuel)') : ''}
-                </option>
-              ))}
+              {visibleCemeteries.map((c) => {
+                const available = isCemeteryAvailable(c.id);
+                const label = isAr ? `مباشرة: ${c.nomAr}` : `Accès direct : ${c.nomFr}`;
+                const suffix = !available
+                  ? isAr
+                    ? ' (قريباً)'
+                    : ' (Bientôt disponible)'
+                  : defaultCemeteryId === c.id
+                    ? isAr
+                      ? ' (المحدد)'
+                      : ' (actuel)'
+                    : '';
+                return (
+                  <option key={c.id} value={c.id} disabled={!available}>
+                    {label}
+                    {suffix}
+                  </option>
+                );
+              })}
             </select>
           </div>
         )}

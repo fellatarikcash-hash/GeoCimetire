@@ -23,10 +23,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: "Mémoire d'Aïn El Beïda — Oran",
-          short_name: 'Aïn El Beïda',
+          name: 'Geo-Cimetière — جيو مقبرة',
+          short_name: 'Geo-Cimetière',
           description:
-            "Cartographie interactive, recherche bilingue FR/AR et guidage GPS hors-ligne du cimetière d'Aïn El Beïda à Oran.",
+            "Cartographie interactive, recherche bilingue FR/AR et guidage GPS hors-ligne des cimetières d'Algérie (Aïn El Beïda, Oran).",
           theme_color: '#14532D',
           background_color: '#F7F6F2',
           display: 'standalone',

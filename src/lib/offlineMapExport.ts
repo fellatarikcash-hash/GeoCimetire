@@ -461,7 +461,7 @@ export async function renderCemeteryMapPoster(
   ctx.textAlign = 'right';
   ctx.fillStyle = '#14532D';
   ctx.font = '600 16px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(isAr ? 'ذاكرة عين البيضاء' : "Mémoire d'Aïn El Beïda", W - 40, 52);
+  ctx.fillText(isAr ? 'جيو مقبرة' : 'Geo-Cimetière', W - 40, 52);
   ctx.fillStyle = '#71717A';
   ctx.font = '500 14px "Plus Jakarta Sans", system-ui, sans-serif';
   const dateFormatted = new Date().toLocaleDateString(isAr ? 'ar-DZ' : 'fr-FR', {
@@ -944,8 +944,8 @@ export async function renderCemeteryMapPoster(
   ctx.font = '500 13px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText(
     isAr
-      ? 'ذاكرة عين البيضاء · مبادرة مواطنة مجانية (القانون رقم 18-07) · وثيقة قابلة للمشاركة والطباعة بدون إنترنت'
-      : "Mémoire d'Aïn El Beïda (Oran) · Initiative citoyenne gratuite · Loi n° 18-07 · Plan partageable hors-ligne",
+      ? 'جيو مقبرة · مبادرة مواطنة مجانية (القانون رقم 18-07) · وثيقة قابلة للمشاركة والطباعة بدون إنترنت'
+      : 'Geo-Cimetière · Initiative citoyenne gratuite · Loi n° 18-07 · Plan partageable hors-ligne',
     W / 2,
     H - 22,
   );
@@ -1265,8 +1265,8 @@ export function buildStandaloneOfflineHtml(
 
   <footer>${escapeHtml(
     isAr
-      ? 'ذاكرة عين البيضاء — وهران · مبادرة مواطنة مجانية (القانون رقم 18-07)'
-      : "Mémoire d'Aïn El Beïda — Oran · Initiative citoyenne gratuite · Loi n° 18-07",
+      ? 'جيو مقبرة — وهران · مبادرة مواطنة مجانية (القانون رقم 18-07)'
+      : 'Geo-Cimetière — Oran · Initiative citoyenne gratuite · Loi n° 18-07',
   )}</footer>
 
   <script>

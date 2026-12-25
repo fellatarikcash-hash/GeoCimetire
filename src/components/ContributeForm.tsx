@@ -101,6 +101,7 @@ export function ContributeForm({
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [sessionAddedCount, setSessionAddedCount] = useState(0);
   const [createdResult, setCreatedResult] = useState<{
     tombe: Tombe;
     mode: ContributionResultMode;
@@ -131,7 +132,7 @@ export function ContributeForm({
 
     const checkNearbyDuplicates = async () => {
       try {
-        const rows = await fetchPublicTombes({ nom: cleanNom });
+        const rows = await fetchPublicTombes({ nom: cleanNom }, { signal: controller.signal });
 
         let found: { nom: string; prenom: string; carre: string; distanceMeters: number } | null = null;
         for (const item of rows) {
@@ -263,6 +264,7 @@ export function ContributeForm({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitError(null);
 
     if (gpsBlocksSubmit) {
@@ -279,6 +281,33 @@ export function ContributeForm({
     if (!nonIdentifiee && !bi.hasValidIdentity) {
       setSubmitError('Veuillez renseigner le nom et le prénom du défunt (en français ou en arabe), ou cochez « Tombe sans nom ».');
       return;
+    }
+    if (!nonIdentifiee) {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      if (dateNaissance && dateNaissance > todayIso) {
+        setSubmitError(
+          lang === 'ar'
+            ? 'لا يمكن أن يكون تاريخ الميلاد في المستقبل.'
+            : 'La date de naissance ne peut pas être dans le futur.',
+        );
+        return;
+      }
+      if (dateDeces && dateDeces > todayIso) {
+        setSubmitError(
+          lang === 'ar'
+            ? 'لا يمكن أن يكون تاريخ الوفاة في المستقبل.'
+            : 'La date de décès ne peut pas être dans le futur.',
+        );
+        return;
+      }
+      if (dateNaissance && dateDeces && dateNaissance > dateDeces) {
+        setSubmitError(
+          lang === 'ar'
+            ? 'لا يمكن أن يكون تاريخ الميلاد بعد تاريخ الوفاة.'
+            : 'La date de naissance ne peut pas être postérieure à la date de décès.',
+        );
+        return;
+      }
     }
 
     const regionCarre = allee.trim() ? `${secteur} - ${allee.trim()}` : secteur;
@@ -341,6 +370,7 @@ export function ContributeForm({
         tombe: localTombe,
         mode: nonIdentifiee ? 'pending_unnamed_validation' : 'pending_new_validation',
       });
+      setSessionAddedCount((c) => c + 1);
       onSuccess(localTombe);
     };
 
@@ -354,6 +384,7 @@ export function ContributeForm({
     try {
       const { item: saved, mode } = await createPublicTombe(payload);
       setCreatedResult({ tombe: saved, mode: mode as ContributionResultMode });
+      setSessionAddedCount((c) => c + 1);
       onSuccess(saved);
     } catch (err: unknown) {
       if (!navigator.onLine || err instanceof TypeError) {
@@ -367,6 +398,25 @@ export function ContributeForm({
   };
 
   const handleReset = () => {
+    setNonIdentifiee(false);
+    setIdentity(createEmptyBilingualValues(lang === 'ar' ? 'ar' : 'fr'));
+    setFormResetKey((k) => k + 1);
+    setDateNaissance('');
+    setDateDeces('');
+    setGpsAccuracy(null);
+    setGpsSnapshot(null);
+    setGpsManualOverride(false);
+    setCreatedResult(null);
+    setSubmitError(null);
+    setNearbyDuplicateWarning(null);
+  };
+
+  // Chain another grave inside the same carré without losing the selected zone/alley
+  const handleAddAnotherInSameCarre = () => {
+    const savedZone = createdResult?.tombe.carre;
+    if (savedZone) {
+      setCarre(savedZone);
+    }
     setNonIdentifiee(false);
     setIdentity(createEmptyBilingualValues(lang === 'ar' ? 'ar' : 'fr'));
     setFormResetKey((k) => k + 1);
@@ -441,22 +491,41 @@ export function ContributeForm({
               </>
             )}
           </p>
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          {sessionAddedCount > 0 && (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-semibold text-[#14532D] tabular-nums">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {lang === 'ar'
+                  ? `تم تسجيل ${sessionAddedCount} قبر في هذه الجلسة`
+                  : `${sessionAddedCount} tombe${sessionAddedCount > 1 ? 's' : ''} ajoutée${sessionAddedCount > 1 ? 's' : ''} dans cette session`}
+              </span>
+            </div>
+          )}
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={handleAddAnotherInSameCarre}
+              className="min-h-[50px] px-5 py-2.5 bg-[#14532D] hover:bg-[#166534] text-white text-sm sm:text-base font-semibold rounded-xl transition-colors cursor-pointer"
+            >
+              {lang === 'ar'
+                ? `إضافة قبر آخر في ${createdResult.tombe.carre}`
+                : `Enchaîner dans ${createdResult.tombe.carre}`}
+            </button>
             {createdResult.tombe.statut === 'valide' && (
               <button
                 type="button"
                 onClick={() => onViewOnMap(createdResult.tombe.id)}
-                className="min-h-[44px] px-5 py-2.5 bg-[#14532D] hover:bg-[#166534] text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+                className="min-h-[48px] px-5 py-2.5 bg-white hover:bg-[#F4F3EE] border border-[#14532D]/35 text-[#14532D] text-sm font-semibold rounded-xl transition-colors cursor-pointer"
               >
-                Voir sur la carte
+                {lang === 'ar' ? 'عرض على الخريطة' : 'Voir sur la carte'}
               </button>
             )}
             <button
               type="button"
               onClick={handleReset}
-              className="min-h-[44px] px-5 py-2.5 bg-white hover:bg-[#F4F3EE] border border-[#D4D0C5] text-[#18181B] text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+              className="min-h-[48px] px-5 py-2.5 bg-white hover:bg-[#F4F3EE] border border-[#D4D0C5] text-[#18181B] text-sm font-semibold rounded-xl transition-colors cursor-pointer"
             >
-              Ajouter une autre tombe
+              {lang === 'ar' ? 'إضافة في مربع آخر' : 'Nouvelle tombe (autre carré)'}
             </button>
           </div>
         </section>

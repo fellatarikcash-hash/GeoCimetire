@@ -208,13 +208,6 @@ export default function App() {
     setError(null);
     setHasSearched(true);
 
-    const qs = new URLSearchParams();
-    qs.set('nom', nom);
-    if (params.prenom?.trim()) qs.set('prenom', params.prenom.trim());
-    if (params.carre && params.carre !== 'all') qs.set('carre', params.carre);
-    if (params.region && params.region !== 'all') qs.set('region', params.region);
-    if (params.annee && params.annee !== 'all') qs.set('annee', params.annee);
-
     try {
       const allMatches = await fetchPublicTombes({
         nom,

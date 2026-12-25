@@ -68,6 +68,7 @@ import { formatFrenchDate } from '../lib/geo.ts';
 import { getBilingualDisplayParts } from '../lib/phonetic.ts';
 import { AdminLandmarksEditor } from './AdminLandmarksEditor.tsx';
 import { AdminCemeteryMap } from './AdminCemeteryMap.tsx';
+import { AdminCoveragePanel } from './AdminCoveragePanel.tsx';
 import {
   BilingualIdentityFields,
   buildBilingualPayload,
@@ -715,6 +716,10 @@ export function AdminDashboard({ onDataMutated }: AdminDashboardProps) {
         body: JSON.stringify({ actif: nextVisible }),
       });
       if (!patchRes.ok) {
+        if (patchRes.status !== 404) {
+          const data = await patchRes.json().catch(() => ({}));
+          throw new Error(data.error || 'Modification impossible.');
+        }
         const postRes = await authFetch(phpTableUrl('cimetieres'), {
           method: 'POST',
           body: JSON.stringify({
@@ -894,6 +899,20 @@ export function AdminDashboard({ onDataMutated }: AdminDashboardProps) {
     const bi = buildBilingualPayload(editIdentity);
     if (editStatut !== 'non_identifiee' && !bi.hasValidIdentity) {
       setError('Veuillez renseigner le nom et le prénom (en français ou en arabe).');
+      return;
+    }
+    const parsedLat = Number(editLat);
+    const parsedLng = Number(editLng);
+    if (!Number.isFinite(parsedLat) || parsedLat < -90 || parsedLat > 90) {
+      setError('Veuillez saisir une latitude GPS valide (entre -90 et 90).');
+      return;
+    }
+    if (!Number.isFinite(parsedLng) || parsedLng < -180 || parsedLng > 180) {
+      setError('Veuillez saisir une longitude GPS valide (entre -180 et 180).');
+      return;
+    }
+    if (editNaissance && editDeces && editNaissance.length === 10 && editDeces.length === 10 && editNaissance > editDeces) {
+      setError('La date de naissance ne peut pas être postérieure à la date de décès.');
       return;
     }
     setBusyId(editingTombe.id);
@@ -1397,6 +1416,19 @@ export function AdminDashboard({ onDataMutated }: AdminDashboardProps) {
           </div>
         )}
       </div>
+
+      {/* Official A/B/C (126 carrés) Coverage & GPS Quality Overview */}
+      {activeTab === 'all' && (
+        <div className="mb-4">
+          <AdminCoveragePanel
+            tombes={tombes}
+            onFilterCarre={(carreName) => {
+              setActiveTab('all');
+              setSearch(carreName);
+            }}
+          />
+        </div>
+      )}
 
       {/* Content Area */}
       {activeTab === 'cemeteries' ? (

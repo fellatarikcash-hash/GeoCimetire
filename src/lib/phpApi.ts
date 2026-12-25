@@ -554,16 +554,19 @@ export async function fetchLandmarksAndAlleys(): Promise<{
   };
 }
 
-export async function fetchPublicTombes(filters: {
-  id?: string;
-  nom?: string;
-  prenom?: string;
-  carre?: string;
-  region?: string;
-  annee?: string;
-  statut?: string;
-  cimetiereId?: string;
-} = {}): Promise<Tombe[]> {
+export async function fetchPublicTombes(
+  filters: {
+    id?: string;
+    nom?: string;
+    prenom?: string;
+    carre?: string;
+    region?: string;
+    annee?: string;
+    statut?: string;
+    cimetiereId?: string;
+  } = {},
+  options: { signal?: AbortSignal } = {},
+): Promise<Tombe[]> {
   const params: Record<string, string | number> = {
     limit: 1000,
     order: 'date_ajout.desc',
@@ -572,7 +575,7 @@ export async function fetchPublicTombes(filters: {
   if (filters.statut) params.statut = filters.statut;
   if (filters.cimetiereId) params.cimetiere_id = filters.cimetiereId;
 
-  const res = await fetch(phpTableUrl('tombes', params));
+  const res = await fetch(phpTableUrl('tombes', params), { signal: options.signal });
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res, 'Impossible de charger les fiches.'));
   }
@@ -826,7 +829,15 @@ export async function adminApproveTombeUpdate(proposalId: string): Promise<Tombe
   };
 
   const updated = await adminPatchTombe(target.id, mergedPatch);
-  await authFetch(phpTableUrl('tombes', { id: proposal.id }), { method: 'DELETE' });
+  const delRes = await authFetch(phpTableUrl('tombes', { id: proposal.id }), { method: 'DELETE' });
+  if (!delRes.ok) {
+    throw new Error(
+      await parseErrorMessage(
+        delRes,
+        'Fiche mise à jour, mais impossible de retirer la proposition initiale.',
+      ),
+    );
+  }
   return updated;
 }
 
@@ -884,7 +895,17 @@ export async function adminRestoreTrashedTombe(entry: TrashedTombe): Promise<Tom
     }
   }
 
-  await authFetch(phpTableUrl('trashed_tombes', { id: entry.id }), { method: 'DELETE' });
+  const delTrashRes = await authFetch(phpTableUrl('trashed_tombes', { id: entry.id }), {
+    method: 'DELETE',
+  });
+  if (!delTrashRes.ok) {
+    throw new Error(
+      await parseErrorMessage(
+        delTrashRes,
+        'Fiche restaurée, mais impossible de la retirer de la corbeille.',
+      ),
+    );
+  }
   return restored;
 }
 
@@ -971,7 +992,7 @@ export async function adminUpsertLandmark(lm: CemeteryLandmark): Promise<Cemeter
     est_praticable: lm.estPraticable !== false,
   };
 
-  // Try PATCH first; if 404, POST
+  // Try PATCH first; fallback to POST strictly when record does not exist (404)
   const patchRes = await authFetch(phpTableUrl('landmarks', { id: lm.id }), {
     method: 'PATCH',
     body: JSON.stringify(payload),
@@ -980,6 +1001,9 @@ export async function adminUpsertLandmark(lm: CemeteryLandmark): Promise<Cemeter
     return mapRowToLandmark(
       await parseJsonResponse<Record<string, unknown>>(patchRes, "Impossible d'enregistrer le repère."),
     );
+  }
+  if (patchRes.status !== 404) {
+    throw new Error(await parseErrorMessage(patchRes, "Impossible d'enregistrer le repère."));
   }
   const postRes = await authFetch(phpTableUrl('landmarks'), {
     method: 'POST',
@@ -1013,6 +1037,9 @@ export async function adminToggleAlleyStatus(alley: CemeteryAlley, estPraticable
     body: JSON.stringify({ est_praticable: estPraticable }),
   });
   if (!patchRes.ok) {
+    if (patchRes.status !== 404) {
+      throw new Error(await parseErrorMessage(patchRes, "Impossible de modifier l'état de l'allée."));
+    }
     const postRes = await authFetch(phpTableUrl('landmarks'), {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -1025,18 +1052,23 @@ export async function adminToggleAlleyStatus(alley: CemeteryAlley, estPraticable
 
 export async function adminResetLandmarksToDefault(): Promise<void> {
   const res = await authFetch(phpTableUrl('landmarks', { limit: 500 }));
-  if (res.ok && (res.headers.get('content-type') || '').toLowerCase().includes('json')) {
-    try {
-      const existing = (await res.json()) as Array<Record<string, unknown>>;
-      if (Array.isArray(existing)) {
-        for (const row of existing) {
-          if (row.id) {
-            await authFetch(phpTableUrl('landmarks', { id: String(row.id) }), { method: 'DELETE' });
-          }
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res, 'Impossible de lire les repères existants.'));
+  }
+  const existing = await parseJsonResponse<Array<Record<string, unknown>>>(
+    res,
+    'Impossible de lire les repères existants.',
+  );
+  if (Array.isArray(existing)) {
+    for (const row of existing) {
+      if (row.id) {
+        const delRes = await authFetch(phpTableUrl('landmarks', { id: String(row.id) }), {
+          method: 'DELETE',
+        });
+        if (!delRes.ok && delRes.status !== 404) {
+          throw new Error(await parseErrorMessage(delRes, 'Impossible de réinitialiser les repères.'));
         }
       }
-    } catch {
-      // ignore malformed response body
     }
   }
   for (const lm of CEMETERY_LANDMARKS) {

@@ -153,7 +153,7 @@ export function QuickContributePanel({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!draftPin) return;
+    if (submitting || !draftPin) return;
     setSubmitError(null);
 
     if (gpsBlocksSubmit) {
@@ -173,6 +173,25 @@ export function QuickContributePanel({
     if (!effectiveUnnamed && !bi.hasValidIdentity) {
       setSubmitError('Veuillez saisir le nom et le prénom du défunt (français ou arabe), ou cochez « Tombe sans nom ».');
       return;
+    }
+    if (!effectiveUnnamed) {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      if ((dateNaissance && dateNaissance > todayIso) || (dateDeces && dateDeces > todayIso)) {
+        setSubmitError(
+          lang === 'ar'
+            ? 'لا يمكن أن يكون التاريخ في المستقبل.'
+            : 'Les dates ne peuvent pas être dans le futur.',
+        );
+        return;
+      }
+      if (dateNaissance && dateDeces && dateNaissance > dateDeces) {
+        setSubmitError(
+          lang === 'ar'
+            ? 'لا يمكن أن يكون تاريخ الميلاد بعد تاريخ الوفاة.'
+            : 'La date de naissance ne peut pas être postérieure à la date de décès.',
+        );
+        return;
+      }
     }
 
     const regionCarre = allee.trim() ? `${secteur} - ${allee.trim()}` : secteur;

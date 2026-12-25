@@ -257,6 +257,12 @@ const FR_TRANSLATIONS = {
   guidanceStepStart: 'Départ',
   guidanceStepAccess: 'Accès recommandé',
   guidanceStepArrive: 'Arrivée',
+  shareWhatsappBtn: 'WhatsApp',
+  recentSearchesLabel: 'Recherches récentes :',
+  clearHistoryBtn: 'Effacer',
+  voiceSearchLabel: 'Dicter le nom (micro)',
+  voiceListeningLabel: 'Parlez maintenant… dites le nom du défunt',
+  familyGravesTitle: 'Autres sépultures du même nom',
 
   // Landing Page
   landingTitleFr: 'Geo-Cimetière',
@@ -548,6 +554,12 @@ const AR_TRANSLATIONS: Record<TranslationKeys, string> = {
   guidanceStepStart: 'الانطلاق',
   guidanceStepAccess: 'نقطة الدخول الموصى بها',
   guidanceStepArrive: 'الوصول',
+  shareWhatsappBtn: 'واتساب',
+  recentSearchesLabel: 'عمليات البحث الأخيرة:',
+  clearHistoryBtn: 'مسح',
+  voiceSearchLabel: 'نطق الاسم بالميكروفون',
+  voiceListeningLabel: 'تكلّم الآن… اذكر لقب المتوفى',
+  familyGravesTitle: 'قبور أخرى لنفس اللقب العائلي',
 
   // Landing Page
   landingTitleFr: 'جيو مقبرة',

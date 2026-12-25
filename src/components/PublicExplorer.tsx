@@ -13,6 +13,8 @@ import {
   Lock,
   Map as MapIcon,
   MapPin,
+  Mic,
+  MicOff,
   Play,
   Plus,
   QrCode,
@@ -23,6 +25,12 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import {
+  clearRecentSearches,
+  pushRecentSearch,
+  readRecentSearches,
+  type RecentSearchEntry,
+} from '../lib/recentSearches.ts';
 import type {
   CemeteryAlley,
   CemeteryLandmark,
@@ -131,6 +139,17 @@ export function PublicExplorer({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportTargetTombe, setExportTargetTombe] = useState<Tombe | null>(null);
+  const [recentSearches, setRecentSearches] = useState<RecentSearchEntry[]>(() =>
+    readRecentSearches(),
+  );
+  const [isListeningVoice, setIsListeningVoice] = useState(false);
+  const speechRecRef = useRef<{ stop: () => void } | null>(null);
+
+  const supportsVoiceSearch = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    const win = window as unknown as Record<string, unknown>;
+    return Boolean(win.SpeechRecognition || win.webkitSpeechRecognition);
+  }, []);
 
   // Private device-only favorites (up to 50, custom groups, offline first)
   const [savedProches, setSavedProches] = useState<SavedProcheItem[]>(() => readSavedProches());
@@ -296,7 +315,11 @@ export function PublicExplorer({
     fetch(phpTableUrl('tombes', { statut: 'non_identifiee', limit: 200 }), {
       signal: controller.signal,
     })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        if (!res.ok) return null;
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        return ct.includes('json') ? res.json() : null;
+      })
       .then((rows) => {
         if (Array.isArray(rows)) {
           const mapped = rows
@@ -392,17 +415,92 @@ export function PublicExplorer({
       setValidationError(t('minSurnameError'));
       return;
     }
+    const cleanedPrenom = prenomInput.trim() || undefined;
     setValidationError(null);
     setSelectedTombeId(null);
     setFocusedCarre(carreFilter);
+    setRecentSearches(pushRecentSearch(cleanedNom, cleanedPrenom));
 
     onSearch({
       nom: cleanedNom,
-      prenom: prenomInput.trim() || undefined,
+      prenom: cleanedPrenom,
       carre: carreFilter !== 'all' ? carreFilter : undefined,
       region: regionFilter !== 'all' ? regionFilter : undefined,
       annee: /^\d{4}$/.test(yearInput.trim()) ? yearInput.trim() : undefined,
     });
+  };
+
+  const handleApplyRecentSearch = (entry: RecentSearchEntry) => {
+    setNomInput(entry.nom);
+    setPrenomInput(entry.prenom ?? '');
+    setValidationError(null);
+    setSelectedTombeId(null);
+    setRecentSearches(pushRecentSearch(entry.nom, entry.prenom));
+    onSearch({
+      nom: entry.nom,
+      prenom: entry.prenom,
+      carre: carreFilter !== 'all' ? carreFilter : undefined,
+      region: regionFilter !== 'all' ? regionFilter : undefined,
+      annee: /^\d{4}$/.test(yearInput.trim()) ? yearInput.trim() : undefined,
+    });
+  };
+
+  const handleToggleVoiceSearch = () => {
+    if (isListeningVoice) {
+      speechRecRef.current?.stop();
+      setIsListeningVoice(false);
+      return;
+    }
+    type SpeechCtor = new () => {
+      lang: string;
+      interimResults: boolean;
+      maxAlternatives: number;
+      onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+      onerror: (() => void) | null;
+      onend: (() => void) | null;
+      start: () => void;
+      stop: () => void;
+    };
+    const win = window as unknown as {
+      SpeechRecognition?: SpeechCtor;
+      webkitSpeechRecognition?: SpeechCtor;
+    };
+    const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!Ctor) return;
+
+    try {
+      const rec = new Ctor();
+      rec.lang = lang === 'ar' ? 'ar-DZ' : 'fr-FR';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.onresult = (ev) => {
+        const transcript = ev.results?.[0]?.[0]?.transcript?.trim() ?? '';
+        if (transcript.length >= 2) {
+          const tokens = transcript.split(/\s+/).filter(Boolean);
+          const spokenNom = tokens[0] ?? transcript;
+          const spokenPrenom = tokens.length > 1 ? tokens.slice(1).join(' ') : undefined;
+          setNomInput(spokenNom);
+          setPrenomInput(spokenPrenom ?? '');
+          setValidationError(null);
+          setSelectedTombeId(null);
+          setRecentSearches(pushRecentSearch(spokenNom, spokenPrenom));
+          onSearch({
+            nom: spokenNom,
+            prenom: spokenPrenom,
+            carre: carreFilter !== 'all' ? carreFilter : undefined,
+            region: regionFilter !== 'all' ? regionFilter : undefined,
+            annee: /^\d{4}$/.test(yearInput.trim()) ? yearInput.trim() : undefined,
+          });
+        }
+      };
+      rec.onerror = () => setIsListeningVoice(false);
+      rec.onend = () => setIsListeningVoice(false);
+      speechRecRef.current = rec;
+      setIsListeningVoice(true);
+      rec.start();
+    } catch {
+      setIsListeningVoice(false);
+    }
   };
 
   const handleResetAll = () => {
@@ -1081,6 +1179,27 @@ export function PublicExplorer({
                       <span>{loading ? t('searching') : t('launchSearch')}</span>
                     </button>
 
+                    {supportsVoiceSearch && (
+                      <button
+                        type="button"
+                        onClick={handleToggleVoiceSearch}
+                        aria-pressed={isListeningVoice}
+                        aria-label={isListeningVoice ? t('voiceListeningLabel') : t('voiceSearchLabel')}
+                        title={isListeningVoice ? t('voiceListeningLabel') : t('voiceSearchLabel')}
+                        className={`min-h-[50px] min-w-[50px] px-3 py-2.5 rounded-xl border text-sm font-semibold inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                          isListeningVoice
+                            ? 'bg-[#B91C1C] border-[#B91C1C] text-white animate-pulse'
+                            : 'bg-white hover:bg-[#F4F3EE] border-[#D4D0C5] text-[#14532D]'
+                        }`}
+                      >
+                        {isListeningVoice ? (
+                          <MicOff className="w-5 h-5" aria-hidden="true" />
+                        ) : (
+                          <Mic className="w-5 h-5" aria-hidden="true" />
+                        )}
+                      </button>
+                    )}
+
                     {hasFormInput && (
                       <button
                         type="button"
@@ -1089,10 +1208,51 @@ export function PublicExplorer({
                         title={t('reset')}
                       >
                         <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                        <span>{t('reset')}</span>
+                        <span className="hidden sm:inline">{t('reset')}</span>
                       </button>
                     )}
                   </div>
+
+                  {isListeningVoice && (
+                    <p className="text-xs font-semibold text-[#B91C1C]">
+                      {t('voiceListeningLabel')}
+                    </p>
+                  )}
+
+                  {recentSearches.length > 0 && (
+                    <div className="pt-1 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-[#52525B]">
+                          {t('recentSearchesLabel')}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            clearRecentSearches();
+                            setRecentSearches([]);
+                          }}
+                          className="text-[11px] font-medium text-[#71717A] hover:text-[#18181B] underline cursor-pointer"
+                        >
+                          {t('clearHistoryBtn')}
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {recentSearches.map((entry, idx) => (
+                          <button
+                            key={`${entry.nom}-${entry.prenom ?? ''}-${idx}`}
+                            type="button"
+                            onClick={() => handleApplyRecentSearch(entry)}
+                            className="min-h-[34px] px-2.5 py-1 rounded-lg bg-[#F7F6F2] hover:bg-[#EFECE6] border border-[#D4D0C5] text-xs font-medium text-[#18181B] inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Clock className="w-3 h-3 text-[#14532D] shrink-0" aria-hidden="true" />
+                            <span>
+                              {entry.prenom ? `${entry.nom} ${entry.prenom}` : entry.nom}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </form>
 
                 {/* Direct CTA to contribute on map + Download Offline Map & QR Code */}
@@ -1163,6 +1323,11 @@ export function PublicExplorer({
                       idPrefix="detail-desktop"
                       isPanelVisible={isDesktop}
                       tombe={selectedTombe}
+                      relatedCandidates={tombes}
+                      onSelectTombe={(targetId) => {
+                        stopGuidance();
+                        setSelectedTombeId(targetId);
+                      }}
                       landmarks={activeLandmarks}
                       alleys={activeAlleys}
                       guidanceActive={guidanceActive}
@@ -1828,11 +1993,17 @@ export function PublicExplorer({
 
           {/* Mobile Bottom Sheet for Selected Tomb while in Map mode */}
           {!contributeMode && selectedTombe && mobilePanel === 'map' && (
-            <div className="lg:hidden fixed bottom-16 left-3 right-3 z-[450] max-h-[54vh] overflow-y-auto shadow-2xl rounded-2xl">
+            <div className="lg:hidden fixed bottom-[72px] left-3 right-3 z-[450] max-h-[54vh] overflow-y-auto shadow-2xl rounded-2xl">
               <DeceasedDetailCard
                 idPrefix="detail-mobile"
                 isPanelVisible={!isDesktop}
                 tombe={selectedTombe}
+                relatedCandidates={tombes}
+                onSelectTombe={(targetId) => {
+                  stopGuidance();
+                  setSelectedTombeId(targetId);
+                  setMobilePanel('map');
+                }}
                 landmarks={activeLandmarks}
                 alleys={activeAlleys}
                 guidanceActive={guidanceActive}

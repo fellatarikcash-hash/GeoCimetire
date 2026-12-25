@@ -120,15 +120,8 @@ function generateUuidV4(): string
 
 function getClientIp(): string
 {
-    $candidates = [];
-    if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-        $parts = explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR']);
-        $candidates[] = trim($parts[0]);
-    }
     if (!empty($_SERVER['REMOTE_ADDR'])) {
-        $candidates[] = trim((string)$_SERVER['REMOTE_ADDR']);
-    }
-    foreach ($candidates as $ip) {
+        $ip = trim((string)$_SERVER['REMOTE_ADDR']);
         if (filter_var($ip, FILTER_VALIDATE_IP)) {
             return $ip;
         }
@@ -738,11 +731,119 @@ function castInputValue($value, string $type)
         case 'json':
             return is_string($value) ? $value : json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         case 'datetime':
-            return is_string($value) ? gmdate('Y-m-d H:i:s', strtotime($value) ?: time()) : gmdate('Y-m-d H:i:s');
+            if (!is_string($value)) {
+                return null;
+            }
+            $ts = strtotime($value);
+            return $ts !== false ? gmdate('Y-m-d H:i:s', $ts) : null;
         default:
             return is_scalar($value) ? trim((string)$value) : json_encode($value, JSON_UNESCAPED_UNICODE);
     }
 }
+
+function truncateUtf8(string $value, int $maxLen): string
+{
+    if ($maxLen <= 0) {
+        return $value;
+    }
+    if (function_exists('mb_substr') && function_exists('mb_strlen')) {
+        return mb_strlen($value, 'UTF-8') > $maxLen ? mb_substr($value, 0, $maxLen, 'UTF-8') : $value;
+    }
+    return strlen($value) > $maxLen ? substr($value, 0, $maxLen) : $value;
+}
+
+function isSafePhotoUrl(string $url): bool
+{
+    $trimmed = trim($url);
+    if ($trimmed === '') {
+        return true;
+    }
+    if (preg_match('#^/uploads/[a-zA-Z0-9._-]+$#', $trimmed)) {
+        return true;
+    }
+    if (preg_match('#^https?://#i', $trimmed)) {
+        return filter_var($trimmed, FILTER_VALIDATE_URL) !== false;
+    }
+    if (preg_match('#^data:image/(jpeg|png|webp);base64,#i', $trimmed) && strlen($trimmed) <= 65000) {
+        return true;
+    }
+    return false;
+}
+
+function isValidIsoOrYearDate(?string $val): bool
+{
+    if ($val === null || trim($val) === '') {
+        return true;
+    }
+    $v = trim($val);
+    if (preg_match('/^(\d{4})$/', $v, $m)) {
+        $y = (int)$m[1];
+        return $y >= 1800 && $y <= (int)gmdate('Y');
+    }
+    if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m)) {
+        $y = (int)$m[1];
+        $mo = (int)$m[2];
+        $d = (int)$m[3];
+        return $y >= 1800 && checkdate($mo, $d, $y) && $v <= gmdate('Y-m-d');
+    }
+    return false;
+}
+
+const COLUMN_MAX_LENGTHS = [
+    'tombes' => [
+        'nom' => 160,
+        'prenom' => 160,
+        'nom_conjoint' => 160,
+        'nom_fr' => 160,
+        'nom_ar' => 160,
+        'prenom_fr' => 160,
+        'prenom_ar' => 160,
+        'nom_conjoint_fr' => 160,
+        'nom_conjoint_ar' => 160,
+        'langue_reference' => 5,
+        'date_naissance' => 40,
+        'date_deces' => 40,
+        'carre' => 120,
+        'region_carre' => 120,
+        'statut' => 32,
+        'cible_tombe_id' => 64,
+        'cimetiere_id' => 64,
+        'wilaya_code' => 10,
+    ],
+    'admin_messages' => [
+        'motif' => 64,
+        'nom_demandeur' => 160,
+        'contact' => 191,
+        'tombe_id' => 64,
+        'tombe_label' => 255,
+        'statut' => 32,
+    ],
+    'signalements' => [
+        'tombe_id' => 64,
+        'tombe_label' => 255,
+        'motif' => 120,
+        'statut' => 32,
+    ],
+    'admin_accounts' => [
+        'email' => 191,
+        'nom' => 160,
+        'added_by' => 191,
+    ],
+    'cemetery_landmarks' => [
+        'id' => 100,
+        'kind' => 40,
+        'name_fr' => 200,
+        'name_ar' => 200,
+        'near_carre' => 120,
+    ],
+    'landmarks' => [
+        'id' => 100,
+        'kind' => 40,
+        'name_fr' => 200,
+        'name_ar' => 200,
+        'near_carre' => 120,
+    ],
+];
 
 function formatOutputRow(array $row, array $schema): array
 {
@@ -853,11 +954,18 @@ if ($action === 'diagnostic') {
         $t0 = microtime(true);
         try {
             $pdo = getDbConnection();
-            $pdo->query('SELECT 1');
+            $charsetRow = $pdo->query("SHOW VARIABLES LIKE 'character_set_connection'")->fetch();
+            $activeCharset = is_array($charsetRow) ? (string)($charsetRow['Value'] ?? '') : '';
+            $charsetOk = strtolower($activeCharset) === 'utf8mb4';
+            if (!$charsetOk) {
+                $allOk = false;
+            }
             $steps[] = [
                 'name' => 'Connexion MySQL (PDO)',
-                'passed' => true,
-                'detail' => 'Base "' . DB_NAME . '" accessible sur ' . DB_HOST . '.',
+                'passed' => $charsetOk,
+                'detail' => $charsetOk
+                    ? 'Base "' . DB_NAME . '" accessible sur ' . DB_HOST . ' (encodage utf8mb4).'
+                    : 'Base "' . DB_NAME . '" accessible, mais encodage actif "' . $activeCharset . '" (attendu : utf8mb4).',
                 'latencyMs' => (int)round((microtime(true) - $t0) * 1000),
             ];
 
@@ -1025,18 +1133,27 @@ try {
                     $where[] = $colSql . ' != ' . $paramKey;
                     $params[$paramKey] = castInputValue(substr($val, 4), $colType);
                 } elseif (strStartsWith($val, 'gte.')) {
-                    $paramKey = ':p_' . count($params);
-                    $where[] = $colSql . ' >= ' . $paramKey;
-                    $params[$paramKey] = castInputValue(substr($val, 4), $colType);
+                    $castVal = castInputValue(substr($val, 4), $colType);
+                    if ($castVal !== null) {
+                        $paramKey = ':p_' . count($params);
+                        $where[] = $colSql . ' >= ' . $paramKey;
+                        $params[$paramKey] = $castVal;
+                    }
                 } elseif (strStartsWith($val, 'lte.')) {
-                    $paramKey = ':p_' . count($params);
-                    $where[] = $colSql . ' <= ' . $paramKey;
-                    $params[$paramKey] = castInputValue(substr($val, 4), $colType);
+                    $castVal = castInputValue(substr($val, 4), $colType);
+                    if ($castVal !== null) {
+                        $paramKey = ':p_' . count($params);
+                        $where[] = $colSql . ' <= ' . $paramKey;
+                        $params[$paramKey] = $castVal;
+                    }
                 } else {
                     $cleanVal = strStartsWith($val, 'eq.') ? substr($val, 3) : $val;
-                    $paramKey = ':p_' . count($params);
-                    $where[] = $colSql . ' = ' . $paramKey;
-                    $params[$paramKey] = castInputValue($cleanVal, $colType);
+                    $castVal = castInputValue($cleanVal, $colType);
+                    if ($castVal !== null) {
+                        $paramKey = ':p_' . count($params);
+                        $where[] = $colSql . ' = ' . $paramKey;
+                        $params[$paramKey] = $castVal;
+                    }
                 }
             }
 
@@ -1052,9 +1169,8 @@ try {
                 $where[] = '(' . implode(' OR ', $orClauses) . ')';
             }
 
-            // Confidentialité Loi n° 18-07 : masquer les fiches en attente aux visiteurs anonymes
-            // sauf requête explicite par identifiant exact
-            if ($table === 'tombes' && !$isAdmin && !isset($_GET['id'])) {
+            // Confidentialité Loi n° 18-07 : masquer systématiquement les fiches en attente aux visiteurs anonymes
+            if ($table === 'tombes' && !$isAdmin) {
                 $where[] = "`statut` != 'en_attente'";
             }
 
@@ -1117,24 +1233,42 @@ try {
                 }
             }
 
-            // Règles métier serveur pour les soumissions publiques
-            if ($table === 'tombes' && !$isAdmin) {
-                $requestedStatut = strtolower(trim((string)($data['statut'] ?? '')));
-                $isUnnamed = ($requestedStatut === 'non_identifiee')
-                    || !empty($data['non_identifiee'])
-                    || !empty($data['nonIdentifiee']);
-                $data['statut'] = 'en_attente';
-                $nom = trim((string)($data['nom'] ?? $data['nom_fr'] ?? $data['nom_ar'] ?? ''));
-                $prenom = trim((string)($data['prenom'] ?? $data['prenom_fr'] ?? $data['prenom_ar'] ?? ''));
-                if ($isUnnamed) {
-                    if ($nom === '') {
-                        $data['nom'] = 'Tombe sans nom';
+            // Empêche un visiteur anonyme de choisir son propre ID ou horodatage serveur
+            if (!$isAdmin && $schema['auto_uuid']) {
+                unset($data[$pk]);
+                if ($table === 'tombes') {
+                    unset($data['date_ajout']);
+                } elseif ($table === 'admin_messages' || $table === 'signalements') {
+                    unset($data['date_creation']);
+                }
+            }
+
+            // Règles métier serveur pour les soumissions publiques et validations communes
+            if ($table === 'tombes') {
+                if (!$isAdmin) {
+                    $requestedStatut = strtolower(trim((string)($data['statut'] ?? '')));
+                    $isUnnamed = ($requestedStatut === 'non_identifiee')
+                        || !empty($data['non_identifiee'])
+                        || !empty($data['nonIdentifiee']);
+                    $data['statut'] = 'en_attente';
+                    $nom = trim((string)($data['nom'] ?? $data['nom_fr'] ?? $data['nom_ar'] ?? ''));
+                    $prenom = trim((string)($data['prenom'] ?? $data['prenom_fr'] ?? $data['prenom_ar'] ?? ''));
+                    if ($isUnnamed) {
+                        if ($nom === '') {
+                            $data['nom'] = 'Tombe sans nom';
+                        }
+                        if ($prenom === '') {
+                            $data['prenom'] = 'Non identifiée';
+                        }
+                    } elseif ($nom === '' && $prenom === '') {
+                        respond(400, ['error' => 'Le nom ou prénom est requis (ou marquez la fiche comme tombe sans nom).']);
                     }
-                    if ($prenom === '') {
-                        $data['prenom'] = 'Non identifiée';
+                    if (!isset($data['carre']) || trim((string)$data['carre']) === '') {
+                        $data['carre'] = 'Carré non précisé';
                     }
-                } elseif ($nom === '' && $prenom === '') {
-                    respond(400, ['error' => 'Le nom ou prénom est requis (ou marquez la fiche comme tombe sans nom).']);
+                    if (!isset($data['region_carre']) || trim((string)$data['region_carre']) === '') {
+                        $data['region_carre'] = 'Oran';
+                    }
                 }
                 if (!isset($data['latitude'], $data['longitude']) || !is_numeric($data['latitude']) || !is_numeric($data['longitude'])) {
                     respond(400, ['error' => 'Coordonnées GPS valides requises.']);
@@ -1143,6 +1277,17 @@ try {
                 $lngVal = (float)$data['longitude'];
                 if ($latVal < -90.0 || $latVal > 90.0 || $lngVal < -180.0 || $lngVal > 180.0) {
                     respond(400, ['error' => 'Coordonnées GPS hors limites.']);
+                }
+                if (isset($data['photo_url']) && is_string($data['photo_url']) && !isSafePhotoUrl($data['photo_url'])) {
+                    respond(400, ['error' => 'URL de photo invalide ou non autorisée.']);
+                }
+                $dNaiss = isset($data['date_naissance']) && is_string($data['date_naissance']) ? trim($data['date_naissance']) : null;
+                $dDeces = isset($data['date_deces']) && is_string($data['date_deces']) ? trim($data['date_deces']) : null;
+                if (!isValidIsoOrYearDate($dNaiss) || !isValidIsoOrYearDate($dDeces)) {
+                    respond(400, ['error' => 'Format de date invalide ou date future non autorisée.']);
+                }
+                if ($dNaiss && $dDeces && strlen($dNaiss) === 10 && strlen($dDeces) === 10 && $dNaiss > $dDeces) {
+                    respond(400, ['error' => 'La date de naissance ne peut pas être postérieure à la date de décès.']);
                 }
             }
             if ($table === 'admin_messages') {
@@ -1173,6 +1318,7 @@ try {
                 $data[$pk] = generateUuidV4();
             }
 
+            $maxLens = COLUMN_MAX_LENGTHS[$table] ?? [];
             $insertCols = [];
             $placeholders = [];
             $params = [];
@@ -1180,10 +1326,14 @@ try {
                 if (!isset($columns[$key])) {
                     continue;
                 }
+                $castVal = castInputValue($val, $columns[$key]);
+                if (is_string($castVal) && isset($maxLens[$key])) {
+                    $castVal = truncateUtf8($castVal, $maxLens[$key]);
+                }
                 $insertCols[] = '`' . $key . '`';
                 $pKey = ':c_' . $key;
                 $placeholders[] = $pKey;
-                $params[$pKey] = castInputValue($val, $columns[$key]);
+                $params[$pKey] = $castVal;
             }
 
             if (empty($insertCols)) {
@@ -1216,16 +1366,53 @@ try {
                 respond(400, ['error' => 'Identifiant ("id") requis pour la mise à jour.']);
             }
 
+            if ($table === 'admin_accounts') {
+                $check = $pdo->prepare('SELECT `email` FROM `admin_accounts` WHERE `id` = :pk LIMIT 1');
+                $check->execute([':pk' => $id]);
+                $acc = $check->fetch();
+                if ($acc && strtolower((string)$acc['email']) === strtolower(OWNER_ADMIN_EMAIL)) {
+                    respond(403, ['error' => 'Le compte propriétaire principal ne peut pas être modifié.']);
+                }
+                if (isset($data['email'])) {
+                    $data['email'] = strtolower(trim((string)$data['email']));
+                    if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
+                        respond(400, ['error' => 'Adresse e-mail administrateur invalide.']);
+                    }
+                }
+            }
+            if ($table === 'tombes') {
+                if (array_key_exists('latitude', $data) && (!is_numeric($data['latitude']) || (float)$data['latitude'] < -90.0 || (float)$data['latitude'] > 90.0)) {
+                    respond(400, ['error' => 'Latitude GPS invalide.']);
+                }
+                if (array_key_exists('longitude', $data) && (!is_numeric($data['longitude']) || (float)$data['longitude'] < -180.0 || (float)$data['longitude'] > 180.0)) {
+                    respond(400, ['error' => 'Longitude GPS invalide.']);
+                }
+                if (isset($data['photo_url']) && is_string($data['photo_url']) && !isSafePhotoUrl($data['photo_url'])) {
+                    respond(400, ['error' => 'URL de photo invalide ou non autorisée.']);
+                }
+                if (array_key_exists('date_naissance', $data) && is_string($data['date_naissance']) && !isValidIsoOrYearDate($data['date_naissance'])) {
+                    respond(400, ['error' => 'Date de naissance invalide ou future.']);
+                }
+                if (array_key_exists('date_deces', $data) && is_string($data['date_deces']) && !isValidIsoOrYearDate($data['date_deces'])) {
+                    respond(400, ['error' => 'Date de décès invalide ou future.']);
+                }
+            }
+
             unset($data[$pk]);
+            $maxLens = COLUMN_MAX_LENGTHS[$table] ?? [];
             $setClauses = [];
             $params = [':pk' => $id];
             foreach ($data as $key => $val) {
                 if (!isset($columns[$key])) {
                     continue;
                 }
+                $castVal = castInputValue($val, $columns[$key]);
+                if (is_string($castVal) && isset($maxLens[$key])) {
+                    $castVal = truncateUtf8($castVal, $maxLens[$key]);
+                }
                 $pKey = ':u_' . $key;
                 $setClauses[] = '`' . $key . '` = ' . $pKey;
-                $params[$pKey] = castInputValue($val, $columns[$key]);
+                $params[$pKey] = $castVal;
             }
 
             if (empty($setClauses)) {

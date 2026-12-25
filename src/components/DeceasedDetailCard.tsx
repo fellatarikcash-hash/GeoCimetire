@@ -9,11 +9,13 @@ import {
   ExternalLink,
   Flag,
   HelpCircle,
+  MessageCircle,
   Navigation,
   Pencil,
   QrCode,
   Share2,
   UserPlus,
+  Users,
   X,
 } from 'lucide-react';
 import type {
@@ -25,12 +27,21 @@ import type {
 } from '../types.ts';
 import { useI18n } from '../lib/i18n.tsx';
 import { buildLandmarkGuidance } from '../data/cemeteryLandmarks.ts';
+import { CEMETERY_PARKINGS } from '../data/cemeteryZones.ts';
 import {
   buildGoogleMapsWalkingUrl,
+  estimateWalkMinutes,
+  formatDistance,
   formatFrenchDate,
   formatLifespan,
+  haversineMeters,
 } from '../lib/geo.ts';
-import { getBilingualDisplayParts, hasArabicScript } from '../lib/phonetic.ts';
+import {
+  getBilingualDisplayParts,
+  hasArabicScript,
+  normalizeArabic,
+  normalizeLatin,
+} from '../lib/phonetic.ts';
 import { enqueueOfflineContribution } from '../lib/offlineQueue.ts';
 import { createPublicTombe, submitSignalement } from '../lib/phpApi.ts';
 import {
@@ -48,6 +59,8 @@ interface DeceasedDetailCardProps {
   idPrefix?: string;
   isPanelVisible?: boolean;
   tombe: Tombe;
+  relatedCandidates?: Tombe[];
+  onSelectTombe?: (tombeId: string) => void;
   landmarks?: CemeteryLandmark[];
   alleys?: CemeteryAlley[];
   guidanceActive: boolean;
@@ -66,6 +79,8 @@ export function DeceasedDetailCard({
   idPrefix = 'detail-edit',
   isPanelVisible = true,
   tombe,
+  relatedCandidates,
+  onSelectTombe,
   landmarks,
   alleys,
   guidanceActive,
@@ -123,6 +138,7 @@ export function DeceasedDetailCard({
 
   const handleReportSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (reportSubmitting) return;
     setReportSubmitting(true);
     setReportError(null);
     try {
@@ -201,6 +217,95 @@ export function DeceasedDetailCard({
     }
   };
 
+  const nearestParkingInfo = useMemo(() => {
+    if (CEMETERY_PARKINGS.length === 0) return null;
+    let best = CEMETERY_PARKINGS[0];
+    let bestDist = Infinity;
+    for (const p of CEMETERY_PARKINGS) {
+      const d = haversineMeters(p.center[0], p.center[1], tombe.latitude, tombe.longitude);
+      if (d < bestDist) {
+        bestDist = d;
+        best = p;
+      }
+    }
+    return { parking: best, distanceMeters: bestDist };
+  }, [tombe.latitude, tombe.longitude]);
+
+  const whatsappShareUrl = useMemo(() => {
+    const shareUrl = `${window.location.origin}${window.location.pathname}?tombe=${encodeURIComponent(tombe.id)}`;
+    const primaryName = `${bilingualParts.primaryLine.prenom} ${bilingualParts.primaryLine.nom}`.trim();
+    const parkingLine = nearestParkingInfo
+      ? lang === 'ar'
+        ? `موقف السيارات الأقرب: ${nearestParkingInfo.parking.nameAr} (${formatDistance(nearestParkingInfo.distanceMeters)} · ${estimateWalkMinutes(nearestParkingInfo.distanceMeters, 'ar')})`
+        : `Parking conseillé : ${nearestParkingInfo.parking.nameFr} (${formatDistance(nearestParkingInfo.distanceMeters)} · ${estimateWalkMinutes(nearestParkingInfo.distanceMeters, 'fr')})`
+      : '';
+
+    const message =
+      lang === 'ar'
+        ? [
+            isUnnamed ? 'قبر غير محدد الهوية — مقبرة عين البيضاء (وهران)' : `موقع قبر: ${primaryName}`,
+            `المكان: ${formatZone(tombe.carre)}${tombe.regionCarre ? ` · ${formatZone(tombe.regionCarre)}` : ''}`,
+            parkingLine,
+            `GPS: ${coordsText}`,
+            `الرابط المباشر على الخريطة: ${shareUrl}`,
+          ]
+            .filter(Boolean)
+            .join('\n')
+        : [
+            isUnnamed
+              ? 'Tombe à identifier — Cimetière d’Aïn El Beïda (Oran)'
+              : `Sépulture : ${primaryName}`,
+            `Cimetière d’Aïn El Beïda (Oran)`,
+            `Zone : ${tombe.carre}${tombe.regionCarre ? ` · ${tombe.regionCarre}` : ''}`,
+            parkingLine,
+            `GPS : ${coordsText}`,
+            `Ouvrir sur la carte : ${shareUrl}`,
+          ]
+            .filter(Boolean)
+            .join('\n');
+
+    return `https://wa.me/?text=${encodeURIComponent(message)}`;
+  }, [tombe.id, tombe.carre, tombe.regionCarre, bilingualParts, nearestParkingInfo, lang, isUnnamed, coordsText, formatZone]);
+
+  const familyRelatedTombes = useMemo(() => {
+    if (isUnnamed || !relatedCandidates || relatedCandidates.length <= 1) return [];
+    const getKeys = (item: Tombe): Set<string> => {
+      const keys = new Set<string>();
+      const rawVals = [item.nom, item.nomFr, item.nomAr, item.nomConjoint, item.nomConjointFr, item.nomConjointAr];
+      for (const raw of rawVals) {
+        const cleaned = raw?.trim();
+        if (!cleaned || cleaned.length < 2) continue;
+        if (hasArabicScript(cleaned)) {
+          const k = normalizeArabic(cleaned);
+          if (k.length >= 2) keys.add(`ar:${k}`);
+        } else {
+          const k = normalizeLatin(cleaned);
+          if (k.length >= 2) keys.add(`lat:${k}`);
+        }
+      }
+      return keys;
+    };
+
+    const currentKeys = getKeys(tombe);
+    if (currentKeys.size === 0) return [];
+
+    return relatedCandidates
+      .filter((cand) => {
+        if (cand.id === tombe.id || cand.statut === 'non_identifiee') return false;
+        const candKeys = getKeys(cand);
+        for (const k of currentKeys) {
+          if (candKeys.has(k)) return true;
+        }
+        return false;
+      })
+      .map((cand) => ({
+        tombe: cand,
+        distanceMeters: haversineMeters(tombe.latitude, tombe.longitude, cand.latitude, cand.longitude),
+      }))
+      .sort((a, b) => a.distanceMeters - b.distanceMeters)
+      .slice(0, 5);
+  }, [isUnnamed, relatedCandidates, tombe]);
+
   const handleShareLocation = async () => {
     const shareUrl = `${window.location.origin}${window.location.pathname}?tombe=${encodeURIComponent(tombe.id)}`;
     const primaryName = `${bilingualParts.primaryLine.prenom} ${bilingualParts.primaryLine.nom}`.trim();
@@ -237,6 +342,7 @@ export function DeceasedDetailCard({
 
   const handleSubmitUpdate = async (e: FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setFormError(null);
     if (gpsBlocksSubmit) {
       setFormError(t('gpsBlockedHint'));
@@ -245,6 +351,23 @@ export function DeceasedDetailCard({
     const bi = buildBilingualPayload(identity);
     if (!bi.hasValidIdentity) {
       setFormError('Veuillez renseigner le nom et le prénom du défunt (en français ou en arabe).');
+      return;
+    }
+    const todayIso = new Date().toISOString().slice(0, 10);
+    if ((dateNaissance && dateNaissance > todayIso) || (dateDeces && dateDeces > todayIso)) {
+      setFormError(
+        lang === 'ar'
+          ? 'لا يمكن أن يكون التاريخ في المستقبل.'
+          : 'Les dates ne peuvent pas être dans le futur.',
+      );
+      return;
+    }
+    if (dateNaissance && dateDeces && dateNaissance > dateDeces) {
+      setFormError(
+        lang === 'ar'
+          ? 'لا يمكن أن يكون تاريخ الميلاد بعد تاريخ الوفاة.'
+          : 'La date de naissance ne peut pas être postérieure à la date de décès.',
+      );
       return;
     }
 
@@ -676,6 +799,49 @@ export function DeceasedDetailCard({
               </p>
             </div>
 
+            {/* Other graves sharing the same family surname */}
+            {familyRelatedTombes.length > 0 && onSelectTombe && (
+              <div className="p-3 rounded-xl bg-[#F7F6F2] border border-[#D4D0C5] space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#18181B]">
+                    <Users className="w-3.5 h-3.5 text-[#14532D] shrink-0" aria-hidden="true" />
+                    <span>
+                      {t('familyGravesTitle')} ({familyRelatedTombes.length})
+                    </span>
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  {familyRelatedTombes.map(({ tombe: rel, distanceMeters }) => {
+                    const relParts = getBilingualDisplayParts(rel).primaryLine;
+                    return (
+                      <button
+                        key={rel.id}
+                        type="button"
+                        onClick={() => onSelectTombe(rel.id)}
+                        className="w-full px-3 py-2 rounded-lg bg-white hover:bg-[#ECFDF5] border border-[#E4E2DC] hover:border-[#14532D]/35 flex items-center justify-between gap-2 text-start transition-colors cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <p
+                            dir={relParts.dir}
+                            lang={relParts.lang}
+                            className="text-xs font-semibold text-[#18181B] truncate"
+                          >
+                            {relParts.prenom} {relParts.nom}
+                          </p>
+                          <p className="text-[11px] text-[#52525B] truncate">
+                            {formatZone(rel.carre)}
+                          </p>
+                        </div>
+                        <span className="text-[11px] font-semibold text-[#14532D] tabular-nums shrink-0">
+                          {formatDistance(distanceMeters)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Primary Guidance + Identify / Propose Edit Actions */}
             <div className="pt-3 border-t border-[#E4E2DC] space-y-2.5">
               {isUnnamed && (
@@ -736,6 +902,16 @@ export function DeceasedDetailCard({
                     </span>
                   </button>
                 )}
+
+                <a
+                  href={whatsappShareUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#14532D] bg-[#ECFDF5] hover:bg-[#D1FAE5] border border-[#14532D]/35 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="whitespace-nowrap">{t('shareWhatsappBtn')}</span>
+                </a>
 
                 <button
                   type="button"

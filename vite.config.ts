@@ -70,6 +70,8 @@ export default defineConfig(() => {
             /^\/~[^/]+\/uploads\//,
             /^\/flyer-fr-ar\.(html|pdf|png)$/i,
             /^\/demo-guide\.mp4$/i,
+            /^\/CAHIER_DES_CHARGES\.md$/i,
+            /^\/api\/healthcheck\.php$/i,
           ],
           runtimeCaching: [
             {
@@ -115,7 +117,11 @@ export default defineConfig(() => {
               },
             },
             {
-              urlPattern: /\/api\/index\.php\?.*table=(tombes|cimetieres|wilayas|landmarks)/i,
+              urlPattern: ({ url, request }) =>
+                request.method === 'GET' &&
+                !request.headers.get('Authorization') &&
+                /\/api\/index\.php$/i.test(url.pathname) &&
+                /^(tombes|cimetieres|wilayas|landmarks)$/i.test(url.searchParams.get('table') ?? ''),
               handler: 'NetworkFirst',
               options: {
                 cacheName: 'cemetery-api-cache',

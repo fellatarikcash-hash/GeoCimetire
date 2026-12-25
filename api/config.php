@@ -36,7 +36,7 @@ if (!defined('APP_DOMAIN')) {
     define('APP_DOMAIN', 'geocimetiere.org');
 }
 if (!defined('APP_URL')) {
-    define('APP_URL', 'https://www.geocimetiere.org');
+    define('APP_URL', 'https://geocimetiere.org');
 }
 
 if (!defined('DB_HOST')) {

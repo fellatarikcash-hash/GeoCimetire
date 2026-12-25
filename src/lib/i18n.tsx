@@ -7,8 +7,9 @@ const LANG_STORAGE_KEY = 'ain_el_beida_lang_v1';
 const FR_TRANSLATIONS = {
   appName: 'Geo-Cimetière',
   cemeteryTitle: "Cimetière d'Aïn El Beïda",
-  cemeterySubtitle: 'Oran, Algérie · 103 carrés délimités · Recherche privée & guidage GPS',
+  cemeterySubtitle: 'Oran, Algérie · Plan officiel A / B / C (126 carrés) · Recherche privée & guidage GPS',
   navExplorer: 'Recherche & Carte',
+  navExplorerShort: 'Carte',
   navContribute: 'Contribuer',
   navAbout: 'À propos & Contact',
   navAboutShort: 'À propos',
@@ -72,7 +73,7 @@ const FR_TRANSLATIONS = {
   legendMatchZone: 'Zone concordante',
   step1MapTitle: 'Étape 1 / 3 · Choisissez un carré',
   step1MapBody:
-    'Cliquez directement sur l’un des 103 carrés de la carte pour zoomer dessus et voir les emplacements.',
+    'Cliquez directement sur l’un des 126 carrés officiels (Parties A, B ou C) pour zoomer dessus et voir les emplacements.',
   step2MapTitle: 'Étape 2 / 3 · Carré mis en avant',
   step2MapBody:
     'Cliquez sur un croissant, une tombe sans nom (gris) ou directement à l’emplacement de la tombe dans ce carré.',
@@ -174,7 +175,7 @@ const FR_TRANSLATIONS = {
   exportModalSubtitle:
     'Partageable et lisible 100 % hors-ligne, sans lancer l’application ni connexion Internet.',
   downloadMapPngBtn: 'Télécharger l’image HD (PNG)',
-  downloadMapPngHint: 'Plan des 103 carrés + résultats numérotés + QR intégré (idéal WhatsApp / impression)',
+  downloadMapPngHint: 'Plan officiel A / B / C (126 carrés) + résultats numérotés + QR intégré (idéal WhatsApp / impression)',
   downloadOfflineHtmlBtn: 'Télécharger la carte interactive (.html)',
   downloadOfflineHtmlHint: 'Fichier autonome ouvrable hors-ligne dans n’importe quel navigateur',
   downloadQrOnlyBtn: 'Télécharger le QR Code (PNG)',
@@ -211,6 +212,8 @@ const FR_TRANSLATIONS = {
   gpsWaitingFix: 'Recherche des satellites haute précision…',
   gpsValidatePosBtn: 'Valider la position de la tombe',
   gpsBlockedHint: 'Bouton bloqué tant que la précision GPS dépasse 5 m.',
+  gpsBlockedOver15m: 'Précision GPS insuffisante (> 15 m). Recalibrez ou confirmez le placement manuel sur la carte.',
+  gpsManualOverrideLabel: 'Je confirme avoir ajusté le repère manuellement sur la carte satellite.',
   gpsForceOverrideLabel:
     'Forcer l’enregistrement malgré une précision > 5 m (signalé pour vérification admin)',
   gpsAccuracyWarningAdmin: 'Précision GPS > 5 m — À vérifier',
@@ -233,13 +236,27 @@ const FR_TRANSLATIONS = {
   refineFiltersBtn: 'Affiner',
   approxDeathYearPlaceholder: 'Année ±2 ans (ex. 1998)',
   approxDeathYearLabel: 'Année de décès (±2 ans)',
-  carreNumberLabel: 'Carré (1 à 103)',
+  carreNumberLabel: 'Carré (A01–A52, B02–B36, C01–C40)',
   enableCompassBtn: 'Activer la boussole',
   compassSourceMagnetic: 'Boussole magnétique',
   compassSourceGps: 'Cap GPS',
   compassSourceBearing: 'Relèvement carte',
   compassTargetAccess: 'Vers accès piéton :',
   compassTargetGrave: 'Vers la sépulture',
+  guidanceOriginLabel: 'Point de départ :',
+  guidanceOriginGps: 'Ma position',
+  guidanceOriginRecommended: 'recommandé',
+  guidanceOriginPreviewNote: 'Aperçu du trajet à pied depuis ce point (activez « Ma position » sur place pour la boussole en direct).',
+  guidanceArrivedTitle: 'Vous êtes arrivé(e) près de la sépulture',
+  guidanceArrivedBody: 'Regardez autour de vous dans ce rayon de quelques mètres pour repérer la tombe.',
+  guidanceApproachTitle: 'Derniers mètres — vous approchez',
+  guidanceGpsWeakHint: 'Signal GPS peu précis : fiez-vous aussi au repère visuel et à l’allée.',
+  guidanceFitRouteBtn: 'Voir tout le trajet',
+  guidanceToggleDetails: 'Étapes du trajet',
+  guidanceVisualNoteLabel: 'Repère visuel :',
+  guidanceStepStart: 'Départ',
+  guidanceStepAccess: 'Accès recommandé',
+  guidanceStepArrive: 'Arrivée',
 
   // Landing Page
   landingTitleFr: 'Geo-Cimetière',
@@ -283,8 +300,9 @@ type TranslationKeys = keyof typeof FR_TRANSLATIONS;
 const AR_TRANSLATIONS: Record<TranslationKeys, string> = {
   appName: 'جيو مقبرة',
   cemeteryTitle: 'مقبرة عين البيضاء',
-  cemeterySubtitle: 'وهران، الجزائر · 103 مربعات محددة · بحث خاص وتوجيه GPS',
+  cemeterySubtitle: 'وهران، الجزائر · المخطط الرسمي A / B / C (126 مربعًا) · بحث خاص وتوجيه GPS',
   navExplorer: 'البحث والخريطة',
+  navExplorerShort: 'الخريطة',
   navContribute: 'المساهمة',
   navAbout: 'حول التطبيق والتواصل',
   navAboutShort: 'حول',
@@ -348,7 +366,7 @@ const AR_TRANSLATIONS: Record<TranslationKeys, string> = {
   legendMatchZone: 'منطقة مطابقة',
   step1MapTitle: 'الخطوة 1 / 3 · اختر مربعًا',
   step1MapBody:
-    'اضغط مباشرة على أحد المربعات الـ 103 على الخريطة للتقريب وعرض القبور.',
+    'اضغط مباشرة على أحد المربعات الرسمية الـ 126 (الأجزاء A أو B أو C) على الخريطة للتقريب وعرض القبور.',
   step2MapTitle: 'الخطوة 2 / 3 · تم إبراز المربع',
   step2MapBody: 'اضغط على هلال أو قبر بدون اسم (رمادي) أو مباشرة على موقع القبر داخل هذا المربع.',
   step3MapTitle: 'الخطوة 3 / 3 · تم تحديد موقع القبر',
@@ -448,7 +466,7 @@ const AR_TRANSLATIONS: Record<TranslationKeys, string> = {
   exportModalSubtitle:
     'قابل للمشاركة والقراءة 100٪ بدون إنترنت، ودون الحاجة لتشغيل التطبيق.',
   downloadMapPngBtn: 'تحميل صورة الخريطة HD (PNG)',
-  downloadMapPngHint: 'خريطة الـ 103 مربعات + النتائج المرقمة + رمز QR مدمج (مثالي للواتساب والطباعة)',
+  downloadMapPngHint: 'المخطط الرسمي A / B / C (126 مربعًا) + النتائج المرقمة + رمز QR مدمج (مثالي للواتساب والطباعة)',
   downloadOfflineHtmlBtn: 'تحميل الخريطة التفاعلية (.html)',
   downloadOfflineHtmlHint: 'ملف مستقل يفتح بدون إنترنت في أي متصفح دون تشغيل التطبيق',
   downloadQrOnlyBtn: 'تحميل رمز QR فقط (PNG)',
@@ -485,6 +503,8 @@ const AR_TRANSLATIONS: Record<TranslationKeys, string> = {
   gpsWaitingFix: 'جارٍ البحث عن الأقمار الصناعية بدقة عالية…',
   gpsValidatePosBtn: 'تأكيد موقع القبر (Valider)',
   gpsBlockedHint: 'الزر مقفل ما دامت دقة GPS أكبر من 5 أمتار.',
+  gpsBlockedOver15m: 'دقة GPS غير كافية (> 15 م). أعد المعايرة أو أكّد التحديد اليدوي على الخريطة.',
+  gpsManualOverrideLabel: 'أؤكد أنني ضبطت العلامة يدويًا على خريطة القمر الصناعي.',
   gpsForceOverrideLabel:
     'فرض التسجيل رغم أن الدقة > 5 م (يُشار إليه لمراجعة المشرف)',
   gpsAccuracyWarningAdmin: 'دقة GPS > 5 م — للمراجعة',
@@ -507,13 +527,27 @@ const AR_TRANSLATIONS: Record<TranslationKeys, string> = {
   refineFiltersBtn: 'تصفية',
   approxDeathYearPlaceholder: 'سنة الوفاة (±2، مثال: 1998)',
   approxDeathYearLabel: 'سنة الوفاة التقريبية (±2 سنة)',
-  carreNumberLabel: 'رقم المربع (1 إلى 103)',
+  carreNumberLabel: 'رقم المربع (A01–A52، B02–B36، C01–C40)',
   enableCompassBtn: 'تفعيل البوصلة',
   compassSourceMagnetic: 'البوصلة المغناطيسية',
   compassSourceGps: 'اتجاه GPS',
   compassSourceBearing: 'الاتجاه على الخريطة',
   compassTargetAccess: 'نحو نقطة الوصول:',
   compassTargetGrave: 'نحو القبر',
+  guidanceOriginLabel: 'نقطة الانطلاق:',
+  guidanceOriginGps: 'موقعي GPS',
+  guidanceOriginRecommended: 'موصى به',
+  guidanceOriginPreviewNote: 'معاينة المسار مشيًا من هذه النقطة (فعّل « موقعي GPS » داخل المقبرة للبوصلة المباشرة).',
+  guidanceArrivedTitle: 'لقد وصلتَ بالقرب من القبر',
+  guidanceArrivedBody: 'تفقّد محيطك ضمن بضعة أمتار للتعرّف على القبر بدقة.',
+  guidanceApproachTitle: 'الأمتار الأخيرة — أنت قريب جدًا',
+  guidanceGpsWeakHint: 'إشارة GPS ضعيفة حاليًا: اعتمد أيضًا على المعلم البصري والممر.',
+  guidanceFitRouteBtn: 'عرض كامل المسار',
+  guidanceToggleDetails: 'خطوات المسار',
+  guidanceVisualNoteLabel: 'معلم بصري:',
+  guidanceStepStart: 'الانطلاق',
+  guidanceStepAccess: 'نقطة الدخول الموصى بها',
+  guidanceStepArrive: 'الوصول',
 
   // Landing Page
   landingTitleFr: 'جيو مقبرة',
@@ -557,6 +591,9 @@ export function translateLocationLabel(value: string, lang: AppLanguage): string
   return value
     .replace(/À côté du\s+/gi, 'بجوار ')
     .replace(/Carré\s+/g, 'المربع ')
+    .replace(/Partie\s+A/g, 'الجزء A')
+    .replace(/Partie\s+B/g, 'الجزء B')
+    .replace(/Partie\s+C/g, 'الجزء C')
     .replace(/Zone Ouest/g, 'المنطقة الغربية')
     .replace(/Zone Centre/g, 'المنطقة الوسطى')
     .replace(/Zone Est/g, 'المنطقة الشرقية')

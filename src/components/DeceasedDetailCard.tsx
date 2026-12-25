@@ -693,15 +693,15 @@ export function DeceasedDetailCard({
                 <button
                   type="button"
                   onClick={guidanceActive ? onStopGuidance : onStartGuidance}
-                  className={`w-full min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`w-full min-h-[50px] px-4 py-2.5 rounded-xl text-base font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
                     guidanceActive
                       ? 'bg-[#18181B] text-white hover:bg-[#27272A]'
                       : isUnnamed
                         ? 'border border-[#D4D0C5] bg-white hover:bg-[#F4F3EE] text-[#18181B]'
-                        : 'bg-[#14532D] text-white hover:bg-[#166534]'
+                        : 'bg-[#14532D] text-white hover:bg-[#166534] shadow-sm'
                   }`}
                 >
-                  <Navigation className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <Navigation className="w-5 h-5 shrink-0" aria-hidden="true" />
                   <span>{guidanceActive ? t('stopGuidanceBtn') : t('guideMeBtn')}</span>
                 </button>
 
@@ -709,9 +709,9 @@ export function DeceasedDetailCard({
                   href={buildGoogleMapsWalkingUrl(tombe.latitude, tombe.longitude)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border border-[#D4D0C5] bg-white hover:bg-[#F4F3EE] text-[#18181B] inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                  className="w-full min-h-[50px] px-4 py-2.5 rounded-xl text-base font-semibold border border-[#D4D0C5] bg-white hover:bg-[#F4F3EE] text-[#18181B] inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
                 >
-                  <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <ExternalLink className="w-5 h-5 shrink-0" aria-hidden="true" />
                   <span>{t('googleMapsBtn')}</span>
                 </a>
               </div>
@@ -721,14 +721,14 @@ export function DeceasedDetailCard({
                   <button
                     type="button"
                     onClick={() => onToggleFavorite(tombe)}
-                    className={`flex-1 min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    className={`flex-1 min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                       isSavedFavorite
                         ? 'bg-[#14532D] text-white border-[#14532D]'
                         : 'text-[#14532D] bg-white hover:bg-[#14532D]/[0.06] border-[#14532D]/35'
                     }`}
                   >
                     <Bookmark
-                      className={`w-3.5 h-3.5 shrink-0 ${isSavedFavorite ? 'fill-current' : ''}`}
+                      className={`w-4 h-4 shrink-0 ${isSavedFavorite ? 'fill-current' : ''}`}
                       aria-hidden="true"
                     />
                     <span className="whitespace-nowrap">
@@ -740,16 +740,16 @@ export function DeceasedDetailCard({
                 <button
                   type="button"
                   onClick={handleShareLocation}
-                  className="flex-1 min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold text-[#3F3F46] hover:text-[#18181B] hover:bg-[#F4F3EE] border border-[#E4E2DC] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#27272A] hover:text-[#18181B] hover:bg-[#F4F3EE] border border-[#D4D0C5] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   {sharedLink ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-[#14532D]" aria-hidden="true" />
+                      <Check className="w-4 h-4 text-[#14532D]" aria-hidden="true" />
                       <span className="text-[#14532D]">{t('linkCopied')}</span>
                     </>
                   ) : (
                     <>
-                      <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Share2 className="w-4 h-4" aria-hidden="true" />
                       <span>{t('shareLocationBtn')}</span>
                     </>
                   )}
@@ -759,9 +759,9 @@ export function DeceasedDetailCard({
                   <button
                     type="button"
                     onClick={() => onExportOffline(tombe)}
-                    className="flex-1 min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold text-[#14532D] bg-[#14532D]/[0.07] hover:bg-[#14532D]/15 border border-[#14532D]/25 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#14532D] bg-[#14532D]/[0.07] hover:bg-[#14532D]/15 border border-[#14532D]/25 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <QrCode className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <QrCode className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span className="whitespace-nowrap">{t('downloadMapQrBtn')}</span>
                   </button>
                 )}
@@ -770,9 +770,9 @@ export function DeceasedDetailCard({
                   <button
                     type="button"
                     onClick={openInlineForm}
-                    className="flex-1 min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold text-[#3F3F46] hover:text-[#18181B] hover:bg-[#F4F3EE] border border-[#E4E2DC] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#27272A] hover:text-[#18181B] hover:bg-[#F4F3EE] border border-[#D4D0C5] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Pencil className="w-4 h-4" aria-hidden="true" />
                     <span>{t('proposeEditBtn')}</span>
                   </button>
                 )}

@@ -97,6 +97,7 @@ export function ContributeForm({
   const [longitude, setLongitude] = useState<number>(currentCemetery.center[1]);
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
   const [gpsSnapshot, setGpsSnapshot] = useState<GpsCalibrationSnapshot | null>(null);
+  const [gpsManualOverride, setGpsManualOverride] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -251,10 +252,13 @@ export function ContributeForm({
     applyCoordinatesAndDetectZone(next.center[0], next.center[1], null, next);
   };
 
+  const gpsTooImprecise = gpsAccuracy !== null && gpsAccuracy > 15;
   const gpsBlocksSubmit = Boolean(
-    gpsSnapshot &&
+    (gpsSnapshot &&
       (gpsSnapshot.isCalibrating || (gpsAccuracy !== null && gpsSnapshot.accuracy !== null)) &&
-      !gpsSnapshot.canSubmit,
+      !gpsSnapshot.canSubmit &&
+      !(gpsTooImprecise && gpsManualOverride)) ||
+      (gpsTooImprecise && !gpsManualOverride),
   );
 
   const handleSubmit = async (e: FormEvent) => {
@@ -262,7 +266,7 @@ export function ContributeForm({
     setSubmitError(null);
 
     if (gpsBlocksSubmit) {
-      setSubmitError(t('gpsBlockedHint'));
+      setSubmitError(gpsTooImprecise ? t('gpsBlockedOver15m') : t('gpsBlockedHint'));
       return;
     }
 
@@ -370,6 +374,7 @@ export function ContributeForm({
     setDateDeces('');
     setGpsAccuracy(null);
     setGpsSnapshot(null);
+    setGpsManualOverride(false);
     setCreatedResult(null);
     setSubmitError(null);
     setNearbyDuplicateWarning(null);
@@ -675,13 +680,19 @@ export function ContributeForm({
 
               <GpsCalibrationPanel
                 active={!submitting && !createdResult}
-                onPositionUpdate={({ latitude: lat, longitude: lng, accuracy }) =>
-                  applyCoordinatesAndDetectZone(lat, lng, accuracy)
-                }
+                onPositionUpdate={({ latitude: lat, longitude: lng, accuracy }) => {
+                  setGpsManualOverride(false);
+                  applyCoordinatesAndDetectZone(lat, lng, accuracy);
+                }}
                 onConfirmPosition={({ latitude: lat, longitude: lng, accuracy }) =>
                   applyCoordinatesAndDetectZone(lat, lng, accuracy)
                 }
                 onSnapshotChange={setGpsSnapshot}
+                onCancelCalibration={() => {
+                  setGpsAccuracy(null);
+                  setGpsSnapshot(null);
+                  setGpsManualOverride(false);
+                }}
               />
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#3F3F46] bg-[#F7F6F2] border border-[#E4E2DC] rounded-xl px-3.5 py-2.5">
@@ -692,11 +703,44 @@ export function ContributeForm({
                   </span>
                 </div>
                 {gpsAccuracy !== null && (
-                  <span className="font-semibold text-[#14532D] tabular-nums">
+                  <span
+                    className={`font-semibold tabular-nums ${
+                      gpsAccuracy <= 5
+                        ? 'text-[#14532D]'
+                        : gpsAccuracy <= 15
+                          ? 'text-[#B45309]'
+                          : 'text-[#B91C1C]'
+                    }`}
+                  >
                     Précision : ±{gpsAccuracy} m
+                    {gpsAccuracy > 15
+                      ? lang === 'ar'
+                        ? ' (ضعيفة)'
+                        : ' (faible)'
+                      : gpsAccuracy > 5
+                        ? lang === 'ar'
+                          ? ' (متوسطة)'
+                          : ' (moyenne)'
+                        : ''}
                   </span>
                 )}
               </div>
+
+              {gpsTooImprecise && (
+                <label className="flex items-start gap-2.5 text-xs text-[#991B1B] bg-[#FEF2F2] border border-[#DC2626]/30 rounded-xl px-3.5 py-2.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={gpsManualOverride}
+                    onChange={(e) => setGpsManualOverride(e.target.checked)}
+                    className="mt-0.5 rounded border-[#DC2626] text-[#B91C1C] focus:ring-[#DC2626]"
+                  />
+                  <span className="leading-relaxed">
+                    <strong>{t('gpsBlockedOver15m')}</strong>
+                    <br />
+                    <span className="text-[#7F1D1D]">{t('gpsManualOverrideLabel')}</span>
+                  </span>
+                </label>
+              )}
 
               {detectedZone.insideCemetery ? (
                 <div className="flex items-start gap-2 text-xs text-[#14532D] bg-[#14532D]/[0.06] border border-[#14532D]/20 rounded-xl px-3.5 py-2.5">
@@ -751,7 +795,7 @@ export function ContributeForm({
               </div>
             )}
 
-            {gpsBlocksSubmit && (
+            {gpsBlocksSubmit && !gpsTooImprecise && (
               <div className="p-3 rounded-xl bg-[#FFFBEB] border border-[#FCD34D] text-xs font-medium text-[#92400E]">
                 {t('gpsBlockedHint')}
               </div>
@@ -776,7 +820,10 @@ export function ContributeForm({
               cemeteryPerimeter={currentCemetery.perimeter}
               cemeteryZones={currentCemetery.zones}
               cemeteryLabel={lang === 'ar' ? currentCemetery.nomAr : currentCemetery.nomFr}
-              onChange={(lat, lng) => applyCoordinatesAndDetectZone(lat, lng, null)}
+              onChange={(lat, lng) => {
+                setGpsManualOverride(false);
+                applyCoordinatesAndDetectZone(lat, lng, null);
+              }}
             />
           </div>
         </form>

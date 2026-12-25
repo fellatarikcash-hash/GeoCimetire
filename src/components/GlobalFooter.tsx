@@ -17,7 +17,7 @@ export function GlobalFooter({ onOpenQr }: GlobalFooterProps) {
   return (
     <>
       <footer
-        className="mt-auto border-t border-[#E4E2DC] bg-white/85 backdrop-blur-sm py-4 px-4 text-center text-xs text-[#52525B]"
+        className="mt-auto border-t border-[#E4E2DC] bg-white/95 backdrop-blur-sm pt-5 pb-24 md:py-4 px-4 text-center text-xs sm:text-sm text-[#3F3F46]"
         role="contentinfo"
       >
         <div className="max-w-[1360px] mx-auto flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6">

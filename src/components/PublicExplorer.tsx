@@ -768,32 +768,32 @@ export function PublicExplorer({
 
   return (
     <div className="max-w-[1600px] mx-auto w-full flex-1 flex flex-col">
-      {/* Mobile View Switcher (Recherche vs Carte) */}
-      <div className="lg:hidden px-4 py-2.5 bg-white border-b border-[#E4E2DC] flex items-center justify-between gap-3">
-        <div className="text-xs text-[#52525B] tabular-nums">
+      {/* Mobile View Switcher (Recherche vs Carte — large high-contrast toggle) */}
+      <div className="lg:hidden px-3 py-2.5 bg-white border-b border-[#E4E2DC] flex items-center justify-between gap-2.5">
+        <div className="text-xs sm:text-sm font-medium text-[#3F3F46] tabular-nums truncate min-w-0">
           {hasSearched
             ? `${tombes.length} ${tombes.length > 1 ? t('resultsFoundPlural') : t('resultsFoundSingle')}`
             : t('cemeteryTitle')}
         </div>
-        <div className="flex items-center p-1 bg-[#EFECE6] rounded-lg">
+        <div className="flex items-center p-1 bg-[#EFECE6] rounded-xl shrink-0">
           <button
             type="button"
             onClick={() => setMobilePanel('list')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md min-h-[36px] cursor-pointer ${
-              mobilePanel === 'list' ? 'bg-white text-[#18181B] shadow-sm' : 'text-[#52525B]'
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg min-h-[44px] cursor-pointer transition-colors ${
+              mobilePanel === 'list' ? 'bg-[#14532D] text-white shadow-sm' : 'text-[#27272A]'
             }`}
           >
-            <List className="w-3.5 h-3.5" aria-hidden="true" />
+            <List className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{t('listTab')}</span>
           </button>
           <button
             type="button"
             onClick={() => setMobilePanel('map')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md min-h-[36px] cursor-pointer ${
-              mobilePanel === 'map' ? 'bg-white text-[#18181B] shadow-sm' : 'text-[#52525B]'
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg min-h-[44px] cursor-pointer transition-colors ${
+              mobilePanel === 'map' ? 'bg-[#14532D] text-white shadow-sm' : 'text-[#27272A]'
             }`}
           >
-            <MapIcon className="w-3.5 h-3.5" aria-hidden="true" />
+            <MapIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{t('mapTab')}</span>
           </button>
         </div>
@@ -871,7 +871,7 @@ export function PublicExplorer({
                     <div>
                       <label
                         htmlFor="search-surname"
-                        className="block text-[11px] font-semibold text-[#27272A] mb-1"
+                        className="block text-xs sm:text-sm font-semibold text-[#18181B] mb-1.5"
                       >
                         {t('surnameLabel')}
                       </label>
@@ -886,14 +886,14 @@ export function PublicExplorer({
                         autoComplete="family-name"
                         inputMode="search"
                         startIcon={<Search className="w-4 h-4 text-[#52525B]" aria-hidden="true" />}
-                        inputClassName="w-full min-h-[42px] ps-9 py-2 bg-[#F7F6F2] border border-[#D4D0C5] rounded-xl text-sm text-[#18181B] placeholder:text-[#71717A] focus:outline-none focus:border-[#14532D] focus:bg-white transition-colors"
+                        inputClassName="w-full min-h-[48px] ps-9 py-2.5 bg-[#F7F6F2] border border-[#D4D0C5] rounded-xl text-base text-[#18181B] placeholder:text-[#71717A] focus:outline-none focus:border-[#14532D] focus:bg-white transition-colors"
                       />
                     </div>
 
                     <div>
                       <label
                         htmlFor="search-firstname"
-                        className="block text-[11px] font-semibold text-[#27272A] mb-1"
+                        className="block text-xs sm:text-sm font-semibold text-[#18181B] mb-1.5"
                       >
                         {t('firstNameLabel')}
                       </label>
@@ -904,7 +904,7 @@ export function PublicExplorer({
                         placeholder={t('firstNamePlaceholder')}
                         autoComplete="given-name"
                         inputMode="search"
-                        inputClassName="w-full min-h-[42px] px-3 py-2 bg-[#F7F6F2] border border-[#D4D0C5] rounded-xl text-sm text-[#18181B] placeholder:text-[#71717A] focus:outline-none focus:border-[#14532D] focus:bg-white transition-colors"
+                        inputClassName="w-full min-h-[48px] px-3 py-2.5 bg-[#F7F6F2] border border-[#D4D0C5] rounded-xl text-base text-[#18181B] placeholder:text-[#71717A] focus:outline-none focus:border-[#14532D] focus:bg-white transition-colors"
                       />
                     </div>
                   </div>
@@ -922,24 +922,64 @@ export function PublicExplorer({
                             type="button"
                             onClick={() => setFiltersExpanded((prev) => !prev)}
                             aria-expanded={filtersExpanded}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
+                            className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[42px] rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition-colors ${
                               filtersExpanded || activeRefineCount > 0
                                 ? 'bg-[#14532D]/10 border-[#14532D]/35 text-[#14532D]'
                                 : 'bg-[#F7F6F2] border-[#D4D0C5] text-[#27272A]'
                             }`}
                           >
-                            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <SlidersHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />
                             <span>{t('refineFiltersBtn')}</span>
                             {activeRefineCount > 0 && (
-                              <span className="px-1.5 py-0.2 bg-[#14532D] text-white rounded text-[10px] tabular-nums">
+                              <span className="px-1.5 py-0.5 bg-[#14532D] text-white rounded text-[11px] tabular-nums">
                                 {activeRefineCount}
                               </span>
                             )}
                           </button>
-                          <span className="text-[11px] text-[#71717A]">
-                            {t('approxDeathYearLabel')} · {t('carreNumberLabel')}
-                          </span>
                         </div>
+
+                        {selectedCemeteryId === 'ain-el-beida' && (
+                          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('allSectors')}>
+                            {[
+                              { value: 'all', label: lang === 'ar' ? 'الكل (A/B/C)' : 'Toutes (A/B/C)', color: '#14532D' },
+                              { value: 'Partie A', label: lang === 'ar' ? 'الجزء A' : 'Partie A', color: '#14532D' },
+                              { value: 'Partie B', label: lang === 'ar' ? 'الجزء B' : 'Partie B', color: '#1E3A8A' },
+                              { value: 'Partie C', label: lang === 'ar' ? 'الجزء C' : 'Partie C', color: '#9A3412' },
+                            ].map((opt) => {
+                              const active = regionFilter === opt.value;
+                              const count =
+                                opt.value === 'all'
+                                  ? currentCemetery.zones.length
+                                  : currentCemetery.zones.filter((z) => z.sector === opt.value).length;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  onClick={() => {
+                                    setRegionFilter(opt.value);
+                                    if (
+                                      opt.value !== 'all' &&
+                                      carreFilter !== 'all' &&
+                                      !currentCemetery.zones.some(
+                                        (z) => z.name === carreFilter && z.sector === opt.value,
+                                      )
+                                    ) {
+                                      setCarreFilter('all');
+                                    }
+                                  }}
+                                  className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
+                                    active
+                                      ? 'text-white border-transparent shadow-sm'
+                                      : 'bg-white border-[#D4D0C5] text-[#27272A] hover:bg-[#F7F6F2]'
+                                  }`}
+                                  style={active ? { backgroundColor: opt.color } : undefined}
+                                >
+                                  {opt.label} ({count})
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
 
                         <div
                           className={`${
@@ -956,16 +996,28 @@ export function PublicExplorer({
                               onChange={(e) => setCarreFilter(e.target.value)}
                               aria-label={t('carreNumberLabel')}
                               title={t('carreNumberLabel')}
-                              className="w-full min-h-[38px] px-2 py-1.5 bg-white border border-[#D4D0C5] rounded-lg text-xs font-medium text-[#18181B] focus:outline-none focus:border-[#14532D]"
+                              className="w-full min-h-[44px] px-2.5 py-2 bg-white border border-[#D4D0C5] rounded-xl text-sm font-medium text-[#18181B] focus:outline-none focus:border-[#14532D]"
                             >
-                              <option value="all">
-                                {t('allCarres')} ({currentCemetery.zones.length})
-                              </option>
-                              {currentCemetery.zones.map((z) => (
-                                <option key={z.id} value={z.name}>
-                                  {formatZone(z.name)}
-                                </option>
-                              ))}
+                              {(() => {
+                                const filteredZones =
+                                  regionFilter === 'Partie A' ||
+                                  regionFilter === 'Partie B' ||
+                                  regionFilter === 'Partie C'
+                                    ? currentCemetery.zones.filter((z) => z.sector === regionFilter)
+                                    : currentCemetery.zones;
+                                return (
+                                  <>
+                                    <option value="all">
+                                      {t('allCarres')} ({filteredZones.length})
+                                    </option>
+                                    {filteredZones.map((z) => (
+                                      <option key={z.id} value={z.name}>
+                                        {formatZone(z.name)}
+                                      </option>
+                                    ))}
+                                  </>
+                                );
+                              })()}
                             </select>
                           </div>
 
@@ -978,7 +1030,7 @@ export function PublicExplorer({
                               value={regionFilter}
                               onChange={(e) => setRegionFilter(e.target.value)}
                               aria-label={t('allSectors')}
-                              className="w-full min-h-[38px] px-2 py-1.5 bg-white border border-[#D4D0C5] rounded-lg text-xs font-medium text-[#18181B] focus:outline-none focus:border-[#14532D]"
+                              className="w-full min-h-[44px] px-2.5 py-2 bg-white border border-[#D4D0C5] rounded-xl text-sm font-medium text-[#18181B] focus:outline-none focus:border-[#14532D]"
                             >
                               <option value="all">{t('allSectors')}</option>
                               {REGION_BASE_OPTIONS.map((r) => (
@@ -1003,7 +1055,7 @@ export function PublicExplorer({
                               placeholder={t('approxDeathYearPlaceholder')}
                               aria-label={t('approxDeathYearLabel')}
                               title={t('approxDeathYearLabel')}
-                              className="w-full min-h-[38px] px-2.5 py-1.5 bg-white border border-[#D4D0C5] rounded-lg text-xs font-medium text-[#18181B] tabular-nums placeholder:text-[#71717A] focus:outline-none focus:border-[#14532D]"
+                              className="w-full min-h-[44px] px-3 py-2 bg-white border border-[#D4D0C5] rounded-xl text-base sm:text-sm font-medium text-[#18181B] tabular-nums placeholder:text-[#71717A] focus:outline-none focus:border-[#14532D]"
                             />
                           </div>
                         </div>
@@ -1011,10 +1063,10 @@ export function PublicExplorer({
                     );
                   })()}
 
-                  <p className="text-[11px] text-[#52525B] leading-snug">{t('phoneticHint')}</p>
+                  <p className="text-xs text-[#52525B] leading-snug">{t('phoneticHint')}</p>
 
                   {validationError && (
-                    <p className="text-xs font-medium text-[#991B1B] bg-[#FEF2F2] border border-[#DC2626]/30 rounded-lg px-3 py-2">
+                    <p className="text-sm font-medium text-[#991B1B] bg-[#FEF2F2] border border-[#DC2626]/30 rounded-xl px-3.5 py-2.5">
                       {validationError}
                     </p>
                   )}
@@ -1023,9 +1075,9 @@ export function PublicExplorer({
                     <button
                       type="submit"
                       disabled={loading}
-                      className="flex-1 min-h-[44px] px-4 py-2 bg-[#14532D] hover:bg-[#166534] text-white text-xs sm:text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
+                      className="flex-1 min-h-[50px] px-4 py-2.5 bg-[#14532D] hover:bg-[#166534] text-white text-base font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer shadow-sm"
                     >
-                      <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <Search className="w-5 h-5 shrink-0" aria-hidden="true" />
                       <span>{loading ? t('searching') : t('launchSearch')}</span>
                     </button>
 
@@ -1033,10 +1085,10 @@ export function PublicExplorer({
                       <button
                         type="button"
                         onClick={handleResetAll}
-                        className="min-h-[44px] px-3 py-2 bg-white hover:bg-[#F4F3EE] border border-[#D4D0C5] text-[#27272A] text-xs font-semibold rounded-xl inline-flex items-center gap-1 cursor-pointer shrink-0"
+                        className="min-h-[50px] px-3.5 py-2.5 bg-white hover:bg-[#F4F3EE] border border-[#D4D0C5] text-[#27272A] text-sm font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                         title={t('reset')}
                       >
-                        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                        <RotateCcw className="w-4 h-4" aria-hidden="true" />
                         <span>{t('reset')}</span>
                       </button>
                     )}

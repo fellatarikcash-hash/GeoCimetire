@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react';
 import { Home, Info, Languages, MapPin, PlusCircle, QrCode, ShieldCheck } from 'lucide-react';
 import { useI18n } from '../lib/i18n.tsx';
 import { PWAInstallButton } from './PWAInstallButton.tsx';
+
+const LARGE_TEXT_KEY = 'geocimetiere_large_text';
 
 export type AppView = 'landing' | 'explorer' | 'contribute' | 'about' | 'admin';
 
@@ -12,11 +15,32 @@ interface TopBarProps {
 
 export function TopBar({ activeView, onNavigate, onOpenQr }: TopBarProps) {
   const { lang, toggleLang, t } = useI18n();
+  const [largeText, setLargeText] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(LARGE_TEXT_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (largeText) {
+      root.classList.add('senior-large-text');
+    } else {
+      root.classList.remove('senior-large-text');
+    }
+    try {
+      window.localStorage.setItem(LARGE_TEXT_KEY, largeText ? '1' : '0');
+    } catch {
+      // ignore storage errors
+    }
+  }, [largeText]);
 
   return (
     <>
       <header className="sticky top-0 z-30 bg-white border-b border-[#E4E2DC]">
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-4 md:gap-8">
+        <div className="max-w-[1600px] mx-auto px-3 sm:px-6 h-15 md:h-16 flex items-center justify-between gap-2 sm:gap-4 md:gap-8">
           {/* Zone 1: Single-line brand wordmark */}
           <button
             type="button"
@@ -88,16 +112,31 @@ export function TopBar({ activeView, onNavigate, onOpenQr }: TopBarProps) {
             </button>
           </nav>
 
-          {/* Zone 3: Language switcher + PWA Install + Primary CTA */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Zone 3: Readable text toggle + Language switcher + QR + PWA Install + Primary CTA */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setLargeText((prev) => !prev)}
+              aria-pressed={largeText}
+              className={`inline-flex items-center justify-center px-2.5 py-1.5 min-h-[42px] min-w-[42px] rounded-lg border text-sm font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                largeText
+                  ? 'bg-[#14532D] text-white border-[#14532D]'
+                  : 'border-[#D4D0C5] bg-white hover:bg-[#F7F6F2] text-[#18181B]'
+              }`}
+              aria-label={lang === 'ar' ? 'تكبير الخط' : 'Agrandir le texte'}
+              title={lang === 'ar' ? 'تكبير الخط لسهولة القراءة' : 'Mode grand texte (A+)'}
+            >
+              <span>A+</span>
+            </button>
+
             <button
               type="button"
               onClick={toggleLang}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-lg border border-[#D4D0C5] bg-[#F7F6F2] hover:bg-[#EFECE6] text-xs font-semibold text-[#18181B] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[42px] rounded-lg border border-[#D4D0C5] bg-[#F7F6F2] hover:bg-[#EFECE6] text-xs sm:text-sm font-semibold text-[#18181B] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
               aria-label={lang === 'fr' ? 'Passer en arabe' : 'التبديل إلى الفرنسية'}
               title={lang === 'fr' ? 'العربية' : 'Français'}
             >
-              <Languages className="w-3.5 h-3.5 text-[#14532D]" aria-hidden="true" />
+              <Languages className="w-4 h-4 text-[#14532D]" aria-hidden="true" />
               <span>{lang === 'fr' ? 'العربية' : 'FR'}</span>
             </button>
 
@@ -105,11 +144,11 @@ export function TopBar({ activeView, onNavigate, onOpenQr }: TopBarProps) {
               <button
                 type="button"
                 onClick={onOpenQr}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-lg border border-[#D4D0C5] bg-white hover:bg-[#F7F6F2] text-xs font-semibold text-[#18181B] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[42px] min-w-[42px] justify-center rounded-lg border border-[#D4D0C5] bg-white hover:bg-[#F7F6F2] text-xs font-semibold text-[#18181B] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                 aria-label={lang === 'ar' ? 'رمز QR للتطبيق' : 'QR Code de l’application'}
                 title={lang === 'ar' ? 'رمز QR للتطبيق' : 'QR Code de l’application'}
               >
-                <QrCode className="w-3.5 h-3.5 text-[#14532D]" aria-hidden="true" />
+                <QrCode className="w-4 h-4 text-[#14532D]" aria-hidden="true" />
                 <span className="hidden sm:inline">QR</span>
               </button>
             )}
@@ -127,60 +166,70 @@ export function TopBar({ activeView, onNavigate, onOpenQr }: TopBarProps) {
         </div>
       </header>
 
-      {/* Mobile bottom thumb navigation bar */}
+      {/* Mobile bottom thumb navigation bar (large senior-friendly targets + safe area) */}
       <nav
         aria-label="Navigation mobile"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#E4E2DC] grid grid-cols-5 h-15"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-[#D4D0C5] shadow-[0_-2px_10px_rgba(24,24,27,0.06)] grid grid-cols-5 min-h-[66px] pb-[env(safe-area-inset-bottom)]"
       >
         <button
           type="button"
           onClick={() => onNavigate('landing')}
-          className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] text-[11px] font-medium transition-colors cursor-pointer ${
-            activeView === 'landing' ? 'text-[#14532D] font-semibold' : 'text-[#52525B]'
+          className={`flex flex-col items-center justify-center gap-1 min-h-[58px] px-0.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer min-w-0 border-t-[3px] ${
+            activeView === 'landing'
+              ? 'text-[#14532D] font-bold border-[#14532D] bg-[#14532D]/[0.05]'
+              : 'text-[#3F3F46] border-transparent'
           }`}
         >
-          <Home className="w-5 h-5" aria-hidden="true" />
-          <span className="whitespace-nowrap">{t('navLandingShort')}</span>
+          <Home className="w-[22px] h-[22px] shrink-0" aria-hidden="true" />
+          <span className="truncate max-w-full">{t('navLandingShort')}</span>
         </button>
         <button
           type="button"
           onClick={() => onNavigate('explorer')}
-          className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] text-[11px] font-medium transition-colors cursor-pointer ${
-            activeView === 'explorer' ? 'text-[#14532D] font-semibold' : 'text-[#52525B]'
+          className={`flex flex-col items-center justify-center gap-1 min-h-[58px] px-0.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer min-w-0 border-t-[3px] ${
+            activeView === 'explorer'
+              ? 'text-[#14532D] font-bold border-[#14532D] bg-[#14532D]/[0.05]'
+              : 'text-[#3F3F46] border-transparent'
           }`}
         >
-          <MapPin className="w-5 h-5" aria-hidden="true" />
-          <span className="whitespace-nowrap">{t('navExplorer')}</span>
+          <MapPin className="w-[22px] h-[22px] shrink-0" aria-hidden="true" />
+          <span className="truncate max-w-full">{t('navExplorerShort')}</span>
         </button>
         <button
           type="button"
           onClick={() => onNavigate('contribute')}
-          className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] text-[11px] font-medium transition-colors cursor-pointer ${
-            activeView === 'contribute' ? 'text-[#14532D] font-semibold' : 'text-[#52525B]'
+          className={`flex flex-col items-center justify-center gap-1 min-h-[58px] px-0.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer min-w-0 border-t-[3px] ${
+            activeView === 'contribute'
+              ? 'text-[#14532D] font-bold border-[#14532D] bg-[#14532D]/[0.05]'
+              : 'text-[#3F3F46] border-transparent'
           }`}
         >
-          <PlusCircle className="w-5 h-5" aria-hidden="true" />
-          <span className="whitespace-nowrap">{t('navContribute')}</span>
+          <PlusCircle className="w-[22px] h-[22px] shrink-0" aria-hidden="true" />
+          <span className="truncate max-w-full">{t('navContribute')}</span>
         </button>
         <button
           type="button"
           onClick={() => onNavigate('about')}
-          className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] text-[11px] font-medium transition-colors cursor-pointer ${
-            activeView === 'about' ? 'text-[#14532D] font-semibold' : 'text-[#52525B]'
+          className={`flex flex-col items-center justify-center gap-1 min-h-[58px] px-0.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer min-w-0 border-t-[3px] ${
+            activeView === 'about'
+              ? 'text-[#14532D] font-bold border-[#14532D] bg-[#14532D]/[0.05]'
+              : 'text-[#3F3F46] border-transparent'
           }`}
         >
-          <Info className="w-5 h-5" aria-hidden="true" />
-          <span className="whitespace-nowrap">{t('navAboutShort')}</span>
+          <Info className="w-[22px] h-[22px] shrink-0" aria-hidden="true" />
+          <span className="truncate max-w-full">{t('navAboutShort')}</span>
         </button>
         <button
           type="button"
           onClick={() => onNavigate('admin')}
-          className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] text-[11px] font-medium transition-colors cursor-pointer ${
-            activeView === 'admin' ? 'text-[#14532D] font-semibold' : 'text-[#52525B]'
+          className={`flex flex-col items-center justify-center gap-1 min-h-[58px] px-0.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer min-w-0 border-t-[3px] ${
+            activeView === 'admin'
+              ? 'text-[#14532D] font-bold border-[#14532D] bg-[#14532D]/[0.05]'
+              : 'text-[#3F3F46] border-transparent'
           }`}
         >
-          <ShieldCheck className="w-5 h-5" aria-hidden="true" />
-          <span className="whitespace-nowrap">{t('navAdminShort')}</span>
+          <ShieldCheck className="w-[22px] h-[22px] shrink-0" aria-hidden="true" />
+          <span className="truncate max-w-full">{t('navAdminShort')}</span>
         </button>
       </nav>
     </>

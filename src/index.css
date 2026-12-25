@@ -15,6 +15,11 @@
     color: #18181b;
   }
 
+  /* Optional one-tap readable text mode for adults and seniors */
+  html.senior-large-text {
+    font-size: 112.5%;
+  }
+
   html[dir='rtl'],
   html[dir='rtl'] body,
   html[dir='rtl'] .font-display {
@@ -49,10 +54,11 @@
 }
 
 .leaflet-control-zoom a {
-  width: 38px !important;
-  height: 38px !important;
-  line-height: 38px !important;
-  font-size: 18px !important;
+  width: 44px !important;
+  height: 44px !important;
+  line-height: 44px !important;
+  font-size: 22px !important;
+  font-weight: 600 !important;
   color: #18181b !important;
   background-color: #ffffff !important;
   border-bottom-color: #e4e2dc !important;
@@ -81,16 +87,16 @@
 }
 
 .cemetery-carre-label {
-  background: rgba(255, 255, 255, 0.88) !important;
-  border: 1px solid rgba(24, 24, 27, 0.24) !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  border: 1.5px solid rgba(24, 24, 27, 0.34) !important;
   border-radius: 5px !important;
   color: #18181b !important;
   font-family: var(--font-mono) !important;
-  font-weight: 600 !important;
-  font-size: 10px !important;
+  font-weight: 700 !important;
+  font-size: 11px !important;
   line-height: 1.2 !important;
-  padding: 1px 5px !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14) !important;
+  padding: 1.5px 5.5px !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16) !important;
   pointer-events: none !important;
 }
 

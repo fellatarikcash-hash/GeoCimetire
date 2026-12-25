@@ -419,7 +419,7 @@ export function QuickContributePanel({
               Étape 1 : Cliquez sur un carré sur la carte
             </p>
             <p className="text-xs text-[#52525B] leading-relaxed">
-              Sélectionnez l&apos;un des 103 carrés délimités sur le plan du cimetière d&apos;Aïn El
+              Sélectionnez l&apos;un des 126 carrés officiels (Parties A, B ou C) sur le plan du cimetière d&apos;Aïn El
               Beïda. La carte zoomera automatiquement en vue satellite sur ce carré pour vous
               permettre de pointer la tombe avec précision.
             </p>

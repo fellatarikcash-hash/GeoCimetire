@@ -518,8 +518,14 @@ export async function fetchLandmarksAndAlleys(): Promise<{
   if (!res.ok || !contentType.includes('json')) {
     return { landmarks: CEMETERY_LANDMARKS, alleys: CEMETERY_ALLEYS };
   }
-  const rows = (await res.json()) as Array<Record<string, unknown>>;
-  if (!Array.isArray(rows) || rows.length === 0) {
+  let rows: Array<Record<string, unknown>> = [];
+  try {
+    const parsed = await res.json();
+    if (Array.isArray(parsed)) rows = parsed as Array<Record<string, unknown>>;
+  } catch {
+    return { landmarks: CEMETERY_LANDMARKS, alleys: CEMETERY_ALLEYS };
+  }
+  if (rows.length === 0) {
     return { landmarks: CEMETERY_LANDMARKS, alleys: CEMETERY_ALLEYS };
   }
 
@@ -1020,13 +1026,17 @@ export async function adminToggleAlleyStatus(alley: CemeteryAlley, estPraticable
 export async function adminResetLandmarksToDefault(): Promise<void> {
   const res = await authFetch(phpTableUrl('landmarks', { limit: 500 }));
   if (res.ok && (res.headers.get('content-type') || '').toLowerCase().includes('json')) {
-    const existing = (await res.json()) as Array<Record<string, unknown>>;
-    if (Array.isArray(existing)) {
-      for (const row of existing) {
-        if (row.id) {
-          await authFetch(phpTableUrl('landmarks', { id: String(row.id) }), { method: 'DELETE' });
+    try {
+      const existing = (await res.json()) as Array<Record<string, unknown>>;
+      if (Array.isArray(existing)) {
+        for (const row of existing) {
+          if (row.id) {
+            await authFetch(phpTableUrl('landmarks', { id: String(row.id) }), { method: 'DELETE' });
+          }
         }
       }
+    } catch {
+      // ignore malformed response body
     }
   }
   for (const lm of CEMETERY_LANDMARKS) {

@@ -70,8 +70,8 @@ export function VideoGuidesModal({ isOpen, onClose, initialTab = 'demo' }: Video
     {
       titleFr: '2. Sélectionner le Carré sur la carte',
       titleAr: '2. اختيار المربع على الخريطة',
-      descFr: 'Zoomez et cliquez sur l’un des 103 carrés officiels du cimetière d’Aïn El Beïda.',
-      descAr: 'قم بالتقريب واضغط على أحد المربعات الـ 103 الرسمية لمقبرة عين البيضاء.',
+      descFr: 'Zoomez et cliquez sur l’un des 126 carrés officiels (Parties A, B ou C) d’Aïn El Beïda.',
+      descAr: 'قم بالتقريب واضغط على أحد المربعات الرسمية الـ 126 (الأجزاء A أو B أو C) بمقبرة عين البيضاء.',
       icon: Sparkles,
       color: 'bg-teal-600',
     },

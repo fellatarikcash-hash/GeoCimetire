@@ -2,25 +2,25 @@
   {
     "id": "gate-main",
     "kind": "gate",
-    "nameFr": "Entrée principale (Nord-Ouest)",
-    "nameAr": "المدخل الرئيسي (الشمال الغربي)",
-    "descriptionFr": "Accès principal côté route d’Aïn El Beïda, devant la mosquée (Carré 01)",
-    "descriptionAr": "المدخل الرئيسي جهة طريق عين البيضاء أمام المسجد (المربع 01)",
+    "nameFr": "Entrée Principale / El Chouhada (Partie A)",
+    "nameAr": "المدخل الرئيسي / الشهداء (الجزء A)",
+    "descriptionFr": "Accès principal côté route d’Aïn El Beïda, devant la mosquée (Carrés A01–A02)",
+    "descriptionAr": "المدخل الرئيسي جهة طريق عين البيضاء أمام المسجد (المربعان A01–A02)",
     "latitude": 35.6632,
     "longitude": -0.66527,
-    "nearCarre": "Carré 01",
+    "nearCarre": "Carré A01",
     "estPraticable": true
   },
   {
     "id": "gate-north",
     "kind": "gate",
-    "nameFr": "Accès Nord (Centre)",
-    "nameAr": "المدخل الشمالي (الوسط)",
-    "descriptionFr": "Jonction de la route Nord avec la grande allée centrale Nord–Sud",
-    "descriptionAr": "تقاطع الطريق الشمالي مع الممر الرئيسي الأوسط (شمال–جنوب)",
+    "nameFr": "Entrée Point 50 (Nord / A10–B06)",
+    "nameAr": "مدخل النقطة 50 (الشمال / A10–B06)",
+    "descriptionFr": "Jonction de la route Nord avec la voie 07 séparant les Parties A et B (Carrés A10 / B06)",
+    "descriptionAr": "تقاطع الطريق الشمالي مع الممر الفاصل بين الجزأين A وB (المربعان A10 / B06)",
     "latitude": 35.663411,
     "longitude": -0.661666,
-    "nearCarre": "Carré 07",
+    "nearCarre": "Carré B06",
     "estPraticable": true
   },
   {
@@ -28,11 +28,11 @@
     "kind": "gate",
     "nameFr": "Accès Est",
     "nameAr": "المدخل الشرقي",
-    "descriptionFr": "Entrée côté Est vers les carrés orientaux (Carrés 90 à 103)",
-    "descriptionAr": "المدخل الشرقي نحو المربعات الشرقية (المربعات 90 إلى 103)",
+    "descriptionFr": "Entrée côté Est vers les carrés orientaux (Partie C : C33 à C40)",
+    "descriptionAr": "المدخل الشرقي نحو المربعات الشرقية (الجزء C: C33 إلى C40)",
     "latitude": 35.66263,
     "longitude": -0.64825,
-    "nearCarre": "Carré 96",
+    "nearCarre": "Carré C40",
     "estPraticable": true
   },
   {
@@ -44,7 +44,7 @@
     "descriptionAr": "نهاية الممر الغربي جنوبًا نحو مربعات القطاع الجنوبي",
     "latitude": 35.657141,
     "longitude": -0.664221,
-    "nearCarre": "Carré 19",
+    "nearCarre": "Carré A46",
     "estPraticable": true
   },
   {
@@ -56,7 +56,7 @@
     "descriptionAr": "مسجد صلاة الجنازة عند المدخل الرئيسي (الشمال الغربي)",
     "latitude": 35.663085,
     "longitude": -0.665304,
-    "nearCarre": "Carré 01",
+    "nearCarre": "Carré A01",
     "estPraticable": true
   },
   {
@@ -68,7 +68,7 @@
     "descriptionAr": "موقف سيارات الزوار بمحاذاة المدخل الرئيسي",
     "latitude": 35.66346,
     "longitude": -0.66562,
-    "nearCarre": "Carré 01",
+    "nearCarre": "Carré A01",
     "estPraticable": true
   },
   {
@@ -80,7 +80,7 @@
     "descriptionAr": "موقف سيارات على طول الطريق الشمالي خارج السور",
     "latitude": 35.66362,
     "longitude": -0.66193,
-    "nearCarre": "Carré 07",
+    "nearCarre": "Carré A10",
     "estPraticable": true
   },
   {
@@ -92,7 +92,7 @@
     "descriptionAr": "موقف سيارات أمام المدخل الشرقي",
     "latitude": 35.66287,
     "longitude": -0.64847,
-    "nearCarre": "Carré 96",
+    "nearCarre": "Carré C40",
     "estPraticable": true
   },
   {
@@ -104,7 +104,7 @@
     "descriptionAr": "عند تقاطع الممر الشمالي والممر الغربي (شمال–جنوب)",
     "latitude": 35.662791,
     "longitude": -0.66347,
-    "nearCarre": "Carré 03",
+    "nearCarre": "Carré A08",
     "estPraticable": true
   },
   {
@@ -116,7 +116,7 @@
     "descriptionAr": "عند التقاطع المركزي للممرات الرئيسية (شمال–جنوب وشرق–غرب)",
     "latitude": 35.661763,
     "longitude": -0.661923,
-    "nearCarre": "Carré 34",
+    "nearCarre": "Carré B18",
     "estPraticable": true
   },
   {
@@ -128,7 +128,7 @@
     "descriptionAr": "تقاطع ثلاثي على الممر الشمالي (القطاع الأوسط الشرقي)",
     "latitude": 35.662164,
     "longitude": -0.657567,
-    "nearCarre": "Carré 42",
+    "nearCarre": "Carré B07",
     "estPraticable": true
   },
   {
@@ -140,7 +140,7 @@
     "descriptionAr": "تقاطع الممر الجنوبي والممر الغربي",
     "latitude": 35.65804,
     "longitude": -0.664127,
-    "nearCarre": "Carré 19",
+    "nearCarre": "Carré A47",
     "estPraticable": true
   },
   {
@@ -152,55 +152,55 @@
     "descriptionAr": "تقاطع الممر العرضي في القطاع الشرقي",
     "latitude": 35.660905,
     "longitude": -0.651882,
-    "nearCarre": "Carré 93",
+    "nearCarre": "Carré C35",
     "estPraticable": true
   },
   {
     "id": "pa-carre-01",
     "kind": "pedestrian_access",
-    "nameFr": "Accès piéton carré 01–05 (Nord-Ouest)",
-    "nameAr": "وصول مشاة للمربع 01–05 (الشمال الغربي)",
-    "descriptionFr": "Passage piéton dégagé entre l’allée Nord et les carrés 01 à 05",
-    "descriptionAr": "ممر مشاة مفتوح بين الممر الشمالي والمربعات 01 إلى 05",
+    "nameFr": "Accès piéton Partie A (A01–A16)",
+    "nameAr": "وصول مشاة للجزء A (A01–A16)",
+    "descriptionFr": "Passage piéton dégagé entre l’allée Nord et les carrés A01 à A16",
+    "descriptionAr": "ممر مشاة مفتوح بين الممر الشمالي والمربعات A01 إلى A16",
     "latitude": 35.662854,
     "longitude": -0.664059,
-    "nearCarre": "Carré 02",
+    "nearCarre": "Carré A07",
     "estPraticable": true
   },
   {
     "id": "pa-carre-34",
     "kind": "pedestrian_access",
-    "nameFr": "Accès piéton carré 34–42 (Centre)",
-    "nameAr": "وصول مشاة للمربع 34–42 (الوسط)",
+    "nameFr": "Accès piéton Partie B (B12–B24)",
+    "nameAr": "وصول مشاة للجزء B (B12–B24)",
     "descriptionFr": "Entrée piétonne centrale praticable depuis la grande allée transversale",
     "descriptionAr": "مدخل مشاة مركزي سالك انطلاقًا من الممر العرضي الرئيسي",
     "latitude": 35.661696,
     "longitude": -0.66125,
-    "nearCarre": "Carré 34",
+    "nearCarre": "Carré B18",
     "estPraticable": true
   },
   {
     "id": "pa-carre-19",
     "kind": "pedestrian_access",
-    "nameFr": "Accès piéton carré 19–63 (Sud-Ouest)",
-    "nameAr": "وصول مشاة للمربع 19–63 (الجنوب الغربي)",
+    "nameFr": "Accès piéton Sud-Ouest (A25–A48)",
+    "nameAr": "وصول مشاة الجنوب الغربي (A25–A48)",
     "descriptionFr": "Entrée piétonne au croisement de l’allée Sud et de l’allée Ouest",
     "descriptionAr": "مدخل مشاة عند تقاطع الممر الجنوبي والممر الغربي",
     "latitude": 35.658991,
     "longitude": -0.663983,
-    "nearCarre": "Carré 19",
+    "nearCarre": "Carré A29",
     "estPraticable": true
   },
   {
     "id": "pa-carre-93",
     "kind": "pedestrian_access",
-    "nameFr": "Accès piéton carré 90–103 (Est)",
-    "nameAr": "وصول مشاة للمربع 90–103 (الشرق)",
-    "descriptionFr": "Entrée piétonne praticable vers les carrés orientaux (90 à 103)",
-    "descriptionAr": "مدخل مشاة سالك نحو المربعات الشرقية (90 إلى 103)",
+    "nameFr": "Accès piéton Partie C (C19–C36)",
+    "nameAr": "وصول مشاة للجزء C (C19–C36)",
+    "descriptionFr": "Entrée piétonne praticable vers les carrés orientaux (Partie C : C19 à C36)",
+    "descriptionAr": "مدخل مشاة سالك نحو المربعات الشرقية (الجزء C: C19 إلى C36)",
     "latitude": 35.661047,
     "longitude": -0.654355,
-    "nearCarre": "Carré 93",
+    "nearCarre": "Carré C27",
     "estPraticable": true
   }
 ]

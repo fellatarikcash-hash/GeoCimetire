@@ -36,6 +36,7 @@ interface GpsCalibrationPanelProps {
     forcedOverride: boolean;
   }) => void;
   onSnapshotChange?: (snapshot: GpsCalibrationSnapshot) => void;
+  onCancelCalibration?: () => void;
   confirmLabel?: string;
   compact?: boolean;
 }
@@ -46,6 +47,7 @@ export const GpsCalibrationPanel: React.FC<GpsCalibrationPanelProps> = ({
   onPositionUpdate,
   onConfirmPosition,
   onSnapshotChange,
+  onCancelCalibration,
   confirmLabel,
   compact = false,
 }) => {
@@ -86,6 +88,7 @@ export const GpsCalibrationPanel: React.FC<GpsCalibrationPanelProps> = ({
     setForcedOverride(false);
     setPositionValidated(false);
     setGpsError(null);
+    onCancelCalibration?.();
   };
 
   const startCalibration = () => {

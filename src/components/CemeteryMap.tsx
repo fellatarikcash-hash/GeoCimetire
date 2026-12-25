@@ -3,6 +3,8 @@ import L from 'leaflet';
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
+  ChevronUp,
   Compass,
   Crosshair,
   Download,
@@ -10,6 +12,7 @@ import {
   Landmark,
   Layers,
   LocateFixed,
+  Maximize2,
   Moon,
   Navigation,
   Plus,
@@ -19,6 +22,8 @@ import {
 import {
   CEMETERY_CENTER,
   CEMETERY_DEFAULT_ZOOM,
+  CEMETERY_PARKINGS,
+  CEMETERY_PART_LABELS,
   CEMETERY_PERIMETER,
   CEMETERY_ZONES,
 } from '../data/cemeteryZones.ts';
@@ -439,10 +444,114 @@ export function CemeteryMap({
   const [boundaryNotice, setBoundaryNotice] = useState<string | null>(null);
   const boundaryTimerRef = useRef<number | null>(null);
   const [routeDistanceMeters, setRouteDistanceMeters] = useState<number | null>(null);
+  const [guidanceOriginId, setGuidanceOriginId] = useState<string>('gps');
+  const [showGuidanceSteps, setShowGuidanceSteps] = useState(false);
   const cumulativeArrowDegRef = useRef<number | null>(null);
 
+  useEffect(() => {
+    setGuidanceOriginId('gps');
+    setShowGuidanceSteps(false);
+  }, [selectedTombe?.id, guidanceActive]);
+
+  const guidanceOriginPresets = useMemo(() => {
+    if (selectedCemeteryId !== 'ain-el-beida' || !selectedTombe || !isValidLatLng(selectedTombe.latitude, selectedTombe.longitude)) {
+      return [];
+    }
+    const items: Array<{
+      id: string;
+      shortFr: string;
+      shortAr: string;
+      labelFr: string;
+      labelAr: string;
+      lat: number;
+      lng: number;
+      distMeters: number;
+      kind: 'parking' | 'gate';
+    }> = [];
+
+    CEMETERY_PARKINGS.forEach((p, idx) => {
+      if (!isValidLatLng(p.center[0], p.center[1])) return;
+      const num = idx + 1;
+      items.push({
+        id: p.id,
+        shortFr: `P${num}`,
+        shortAr: `P${num}`,
+        labelFr: p.nameFr,
+        labelAr: p.nameAr,
+        lat: p.center[0],
+        lng: p.center[1],
+        distMeters: haversineMeters(p.center[0], p.center[1], selectedTombe.latitude, selectedTombe.longitude),
+        kind: 'parking',
+      });
+    });
+
+    const gateOrder: Array<{ id: string; shortFr: string; shortAr: string }> = [
+      { id: 'gate-main', shortFr: 'Entrée', shortAr: 'الرئيسي' },
+      { id: 'gate-north', shortFr: 'Pt 50', shortAr: 'نقطة 50' },
+      { id: 'gate-east', shortFr: 'Est', shortAr: 'الشرقي' },
+    ];
+    gateOrder.forEach((g) => {
+      const lm = currentLandmarks.find((l) => l.id === g.id && l.estPraticable !== false);
+      if (!lm || !isValidLatLng(lm.latitude, lm.longitude)) return;
+      items.push({
+        id: lm.id,
+        shortFr: g.shortFr,
+        shortAr: g.shortAr,
+        labelFr: lm.nameFr,
+        labelAr: lm.nameAr,
+        lat: lm.latitude,
+        lng: lm.longitude,
+        distMeters: haversineMeters(lm.latitude, lm.longitude, selectedTombe.latitude, selectedTombe.longitude),
+        kind: 'gate',
+      });
+    });
+
+    return items;
+  }, [selectedCemeteryId, selectedTombe, currentLandmarks]);
+
+  const recommendedOriginId = useMemo(() => {
+    if (guidanceOriginPresets.length === 0) return null;
+    let best = guidanceOriginPresets[0];
+    for (const item of guidanceOriginPresets) {
+      if (item.distMeters < best.distMeters) best = item;
+    }
+    return best.id;
+  }, [guidanceOriginPresets]);
+
+  const effectiveGuidanceOrigin = useMemo(() => {
+    if (!guidanceActive || contributeMode || !selectedTombe) return null;
+    if (guidanceOriginId !== 'gps') {
+      const preset = guidanceOriginPresets.find((p) => p.id === guidanceOriginId);
+      if (preset) {
+        return {
+          id: preset.id,
+          latitude: preset.lat,
+          longitude: preset.lng,
+          labelFr: preset.labelFr,
+          labelAr: preset.labelAr,
+          shortLabel: lang === 'ar' ? preset.shortAr : preset.shortFr,
+          isLiveGps: false,
+          accuracy: null as number | null,
+        };
+      }
+    }
+    if (userPosition && isValidLatLng(userPosition.latitude, userPosition.longitude)) {
+      return {
+        id: 'gps',
+        latitude: userPosition.latitude,
+        longitude: userPosition.longitude,
+        labelFr: 'Ma position GPS',
+        labelAr: 'موقعي GPS',
+        shortLabel: lang === 'ar' ? 'موقعي GPS' : 'Ma position',
+        isLiveGps: true,
+        accuracy: userPosition.accuracy,
+      };
+    }
+    return null;
+  }, [guidanceActive, contributeMode, selectedTombe, guidanceOriginId, guidanceOriginPresets, userPosition, lang]);
+
   const compass = useCompassHeading(
-    !contributeMode && guidanceActive && Boolean(selectedTombe),
+    !contributeMode && guidanceActive && Boolean(selectedTombe) && Boolean(effectiveGuidanceOrigin?.isLiveGps),
     userPosition?.heading,
     userPosition?.speed,
   );
@@ -451,22 +560,22 @@ export function CemeteryMap({
     if (
       !guidanceActive ||
       !selectedTombe ||
-      !userPosition ||
+      !effectiveGuidanceOrigin ||
       contributeMode ||
-      !isValidLatLng(userPosition.latitude, userPosition.longitude) ||
+      !isValidLatLng(effectiveGuidanceOrigin.latitude, effectiveGuidanceOrigin.longitude) ||
       !isValidLatLng(selectedTombe.latitude, selectedTombe.longitude)
     ) {
       return null;
     }
     return computePracticablePedestrianRoute(
-      userPosition.latitude,
-      userPosition.longitude,
+      effectiveGuidanceOrigin.latitude,
+      effectiveGuidanceOrigin.longitude,
       selectedTombe.latitude,
       selectedTombe.longitude,
       currentLandmarks,
       currentAlleys,
     );
-  }, [guidanceActive, selectedTombe, userPosition, contributeMode, currentLandmarks, currentAlleys]);
+  }, [guidanceActive, selectedTombe, effectiveGuidanceOrigin, contributeMode, currentLandmarks, currentAlleys]);
 
   const flashBoundaryWarning = useRef<() => void>(() => {});
   flashBoundaryWarning.current = () => {
@@ -683,6 +792,10 @@ export function CemeteryMap({
     }
   }, [matchingCarresKey, contributeMode, selectedTombe, currentZones]);
 
+  const hideCrescentSlots =
+    !contributeMode &&
+    (tombes.length > 0 || matchingZones.length > 0 || Boolean(selectedTombe) || guidanceActive);
+
   // Render cemetery perimeter & visible Carrés with spotlight & matching-zone highlights
   useEffect(() => {
     const zonesGroup = zonesLayerRef.current;
@@ -750,11 +863,12 @@ export function CemeteryMap({
 
       if (showPermanent && !isSpotlighted) {
         const displayName = formatZone(zone.name);
+        const shortCode = /^[A-Za-z]/.test(zone.code) ? zone.code : `C${zone.code}`;
         const labelText = isMatchingZone
           ? `${displayName} (${matchCount})`
           : currentZoom >= 18
             ? displayName
-            : `C${zone.code}`;
+            : shortCode;
 
         polygon.bindTooltip(labelText, {
           permanent: true,
@@ -787,6 +901,41 @@ export function CemeteryMap({
 
       polygon.addTo(zonesGroup);
     });
+
+    // Official A / B / C parking polygons & section headers (Aïn El Beïda signboard)
+    if (selectedCemeteryId === 'ain-el-beida' && !isPlacingPinInSpotlight) {
+      CEMETERY_PARKINGS.forEach((pk) => {
+        const parkPoly = L.polygon(pk.coordinates, {
+          color: '#164E63',
+          weight: 1.5,
+          fillColor: '#0E7490',
+          fillOpacity: baseLayer === 'satellite' ? 0.5 : 0.35,
+          interactive: true,
+        });
+        parkPoly.bindTooltip(lang === 'ar' ? pk.nameAr : pk.nameFr, {
+          permanent: currentZoom >= 17,
+          direction: 'center',
+          className: 'cemetery-landmark-label',
+        });
+        parkPoly.addTo(zonesGroup);
+      });
+
+      if (currentZoom <= 17 && !hideCrescentSlots) {
+        CEMETERY_PART_LABELS.forEach((pl) => {
+          const text = lang === 'ar' ? pl.labelAr : pl.labelFr;
+          L.marker(pl.center, {
+            interactive: false,
+            zIndexOffset: 200,
+            icon: L.divIcon({
+              className: 'cemetery-part-badge',
+              html: `<div style="background:${pl.color};color:#fff;font-weight:800;font-size:12px;padding:3px 9px;border-radius:9999px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);white-space:nowrap;transform:translate(-50%,-50%)">${escapePopupHtml(text)}</div>`,
+              iconSize: [0, 0],
+              iconAnchor: [0, 0],
+            }),
+          }).addTo(zonesGroup);
+        });
+      }
+    }
   }, [
     showZones,
     baseLayer,
@@ -800,6 +949,9 @@ export function CemeteryMap({
     onSelectSpotlightCarre,
     formatZone,
     t,
+    lang,
+    selectedCemeteryId,
+    hideCrescentSlots,
     currentPerimeter,
     currentZones,
   ]);
@@ -1033,10 +1185,6 @@ export function CemeteryMap({
     formatZone,
   ]);
 
-  const hideCrescentSlots =
-    !contributeMode &&
-    (tombes.length > 0 || matchingZones.length > 0 || Boolean(selectedTombe) || guidanceActive);
-
   // Render clickable crescent grave symbols across the active Carré AND anywhere inside the cemetery perimeter when zoomed in
   // (Hidden while displaying search results, a selected tomb, or active guidance for an unobstructed view.)
   useEffect(() => {
@@ -1253,7 +1401,7 @@ export function CemeteryMap({
     if (!routeGroup || !map) return;
     routeGroup.clearLayers();
 
-    if (!computedGuidanceRoute || !selectedTombe || !userPosition) {
+    if (!computedGuidanceRoute || !selectedTombe || !effectiveGuidanceOrigin) {
       setRouteDistanceMeters(null);
       hasFittedGuidanceRef.current = null;
       return;
@@ -1265,11 +1413,36 @@ export function CemeteryMap({
 
     if (safeWaypoints.length >= 2) {
       L.polyline(safeWaypoints, {
+        color: '#FFFFFF',
+        weight: 7,
+        opacity: 0.78,
+      }).addTo(routeGroup);
+      L.polyline(safeWaypoints, {
         color: '#14532D',
         weight: 4.5,
-        dashArray: '8 6',
-        opacity: 0.92,
+        dashArray: effectiveGuidanceOrigin.isLiveGps ? '8 6' : undefined,
+        opacity: 0.95,
       }).addTo(routeGroup);
+    }
+
+    // Starting marker when previewing from a parking (P1-P4) or entrance gate
+    if (!effectiveGuidanceOrigin.isLiveGps) {
+      const originLabel = lang === 'ar' ? effectiveGuidanceOrigin.labelAr : effectiveGuidanceOrigin.labelFr;
+      const startIcon = L.divIcon({
+        className: 'guidance-origin-marker',
+        html: `<div style="display:flex;align-items:center;justify-content:center;padding:2px 7px;border-radius:9999px;background:#1E3A8A;color:#FFFFFF;font-size:11px;font-weight:700;border:2px solid #FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,0.28);white-space:nowrap;">${escapePopupHtml(effectiveGuidanceOrigin.shortLabel)}</div>`,
+        iconSize: [40, 24],
+        iconAnchor: [20, 12],
+      });
+      L.marker([effectiveGuidanceOrigin.latitude, effectiveGuidanceOrigin.longitude], {
+        icon: startIcon,
+        zIndexOffset: 700,
+      })
+        .bindTooltip(
+          `<strong>${escapePopupHtml(t('guidanceStepStart'))}</strong><br/>${escapePopupHtml(originLabel)}`,
+          { direction: 'top', offset: [0, -12] },
+        )
+        .addTo(routeGroup);
     }
 
     if (
@@ -1292,29 +1465,29 @@ export function CemeteryMap({
         .addTo(routeGroup);
     }
 
-    const guidanceKey = `${selectedTombe.id}`;
+    const guidanceKey = `${selectedTombe.id}::${effectiveGuidanceOrigin.id}`;
     if (hasFittedGuidanceRef.current !== guidanceKey) {
       hasFittedGuidanceRef.current = guidanceKey;
       const bounds = L.latLngBounds(
-        [userPosition.latitude, userPosition.longitude],
+        [effectiveGuidanceOrigin.latitude, effectiveGuidanceOrigin.longitude],
         [selectedTombe.latitude, selectedTombe.longitude],
       );
-      safeFitBounds(map, bounds, { padding: [64, 64], maxZoom: 19 });
+      safeFitBounds(map, bounds, { padding: [72, 72], maxZoom: 19 });
     }
 
     const straightDist = haversineMeters(
-      userPosition.latitude,
-      userPosition.longitude,
+      effectiveGuidanceOrigin.latitude,
+      effectiveGuidanceOrigin.longitude,
       selectedTombe.latitude,
       selectedTombe.longitude,
     );
 
-    // Only query external street OSRM when visitor is outside (> 400m away), then hand off to internal obstacle-free path
-    if (straightDist > 400 && straightDist < 50000 && navigator.onLine) {
+    // Only query external street OSRM when live GPS visitor is outside (> 400m away), then hand off to internal obstacle-free path
+    if (effectiveGuidanceOrigin.isLiveGps && straightDist > 400 && straightDist < 50000 && navigator.onLine) {
       const controller = new AbortController();
       const targetLat = computedRoute.accessPoint?.lat ?? selectedTombe.latitude;
       const targetLng = computedRoute.accessPoint?.lng ?? selectedTombe.longitude;
-      const url = `https://router.project-osrm.org/route/v1/foot/${userPosition.longitude},${userPosition.latitude};${targetLng},${targetLat}?overview=full&geometries=geojson`;
+      const url = `https://router.project-osrm.org/route/v1/foot/${effectiveGuidanceOrigin.longitude},${effectiveGuidanceOrigin.latitude};${targetLng},${targetLat}?overview=full&geometries=geojson`;
       fetch(url, { signal: controller.signal })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
@@ -1356,7 +1529,7 @@ export function CemeteryMap({
 
       return () => controller.abort();
     }
-  }, [computedGuidanceRoute, selectedTombe, userPosition, lang, t]);
+  }, [computedGuidanceRoute, selectedTombe, effectiveGuidanceOrigin, lang, t]);
 
   const handleRecenter = () => {
     safeFlyTo(mapRef.current, currentCenter, currentZoomLevel, { duration: 0.5 });
@@ -1380,39 +1553,48 @@ export function CemeteryMap({
     if (
       !guidanceActive ||
       contributeMode ||
-      !userPosition ||
+      !effectiveGuidanceOrigin ||
       !selectedTombe ||
-      !isValidLatLng(userPosition.latitude, userPosition.longitude) ||
+      !isValidLatLng(effectiveGuidanceOrigin.latitude, effectiveGuidanceOrigin.longitude) ||
       !isValidLatLng(selectedTombe.latitude, selectedTombe.longitude)
     ) {
       cumulativeArrowDegRef.current = null;
       return null;
     }
 
+    const directMetersToGrave = haversineMeters(
+      effectiveGuidanceOrigin.latitude,
+      effectiveGuidanceOrigin.longitude,
+      selectedTombe.latitude,
+      selectedTombe.longitude,
+    );
+
     const ap = computedGuidanceRoute?.accessPoint ?? null;
     const useAccessTarget =
       ap !== null &&
       isValidLatLng(ap.lat, ap.lng) &&
-      haversineMeters(userPosition.latitude, userPosition.longitude, ap.lat, ap.lng) > 12;
+      haversineMeters(effectiveGuidanceOrigin.latitude, effectiveGuidanceOrigin.longitude, ap.lat, ap.lng) > 12 &&
+      directMetersToGrave > 22;
 
     const targetLat = useAccessTarget ? ap!.lat : selectedTombe.latitude;
     const targetLng = useAccessTarget ? ap!.lng : selectedTombe.longitude;
 
     const bearingDeg = computeBearingDegrees(
-      userPosition.latitude,
-      userPosition.longitude,
+      effectiveGuidanceOrigin.latitude,
+      effectiveGuidanceOrigin.longitude,
       targetLat,
       targetLng,
     );
     const bearingLabel = computeBearingLabel(
-      userPosition.latitude,
-      userPosition.longitude,
+      effectiveGuidanceOrigin.latitude,
+      effectiveGuidanceOrigin.longitude,
       targetLat,
       targetLng,
+      lang,
     );
 
     const rawAngle =
-      compass.headingDeg !== null
+      effectiveGuidanceOrigin.isLiveGps && compass.headingDeg !== null
         ? computeRelativeCompassAngle(bearingDeg, compass.headingDeg)
         : bearingDeg;
 
@@ -1429,10 +1611,22 @@ export function CemeteryMap({
       bearingDeg: Math.round(bearingDeg),
       bearingLabel,
       arrowAngleDeg: smoothAngle,
+      directMetersToGrave,
+      isArrived: effectiveGuidanceOrigin.isLiveGps && directMetersToGrave <= 8,
+      isApproaching: effectiveGuidanceOrigin.isLiveGps && directMetersToGrave > 8 && directMetersToGrave <= 18,
       isAccessTarget: useAccessTarget,
       accessLabel: useAccessTarget ? (lang === 'ar' ? ap!.labelAr : ap!.labelFr) : '',
     };
-  }, [guidanceActive, contributeMode, userPosition, selectedTombe, computedGuidanceRoute, compass.headingDeg, lang]);
+  }, [guidanceActive, contributeMode, effectiveGuidanceOrigin, selectedTombe, computedGuidanceRoute, compass.headingDeg, lang]);
+
+  const handleFitGuidanceRoute = () => {
+    if (!mapRef.current || !selectedTombe || !effectiveGuidanceOrigin) return;
+    const bounds = L.latLngBounds(
+      [effectiveGuidanceOrigin.latitude, effectiveGuidanceOrigin.longitude],
+      [selectedTombe.latitude, selectedTombe.longitude],
+    );
+    safeFitBounds(mapRef.current, bounds, { padding: [72, 72], maxZoom: 19 });
+  };
 
   const detectedUserZone = userPosition
     ? detectCemeteryLocation(userPosition.latitude, userPosition.longitude, currentZones, currentPerimeter, currentCenter)
@@ -1459,7 +1653,7 @@ export function CemeteryMap({
 
   return (
     <div
-      className={`relative w-full h-full min-h-[420px] bg-[#E8E6DF] ${
+      className={`relative isolate z-0 w-full h-full min-h-[420px] bg-[#E8E6DF] ${
         contributeMode && spotlightCarre ? 'cursor-crosshair' : ''
       } ${nightMode ? 'cemetery-night-mode' : ''}`}
     >
@@ -1881,174 +2075,337 @@ export function CemeteryMap({
       )}
 
       {/* Active Pedestrian Guidance Banner */}
-      {!contributeMode && guidanceActive && selectedTombe && (
-        <div className="absolute top-3 start-3 end-3 sm:end-auto sm:max-w-md z-[400] bg-white border border-[#14532D] rounded-xl shadow-lg p-3.5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#14532D]">
-                <Navigation className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>{t('guidanceActiveTitle')}</span>
-              </div>
-              {(() => {
-                const selectedParts = getBilingualDisplayParts(selectedTombe);
-                return (
-                  <>
-                    <p
-                      dir={selectedParts.primaryLine.dir}
-                      lang={selectedParts.primaryLine.lang}
-                      className="text-sm font-semibold text-[#18181B] truncate mt-0.5"
-                    >
-                      {selectedParts.primaryLine.prenom} {selectedParts.primaryLine.nom} ·{' '}
-                      {formatZone(selectedTombe.carre)}
-                    </p>
-                    {selectedParts.secondaryLine && (
-                      <p
-                        dir={selectedParts.secondaryLine.dir}
-                        lang={selectedParts.secondaryLine.lang}
-                        className="text-[11px] font-medium text-[#52525B] truncate"
-                      >
-                        {selectedParts.secondaryLine.prenom} {selectedParts.secondaryLine.nom}
-                      </p>
-                    )}
-                  </>
-                );
-              })()}
-            </div>
-            <button
-              type="button"
-              onClick={onStopGuidance}
-              className="p-1.5 text-[#52525B] hover:text-[#18181B] rounded-lg hover:bg-[#F4F3EE] min-h-[36px] min-w-[36px] flex items-center justify-center cursor-pointer"
-              aria-label={t('stopGuidanceBtn')}
-            >
-              <X className="w-4 h-4" aria-hidden="true" />
-            </button>
-          </div>
+      {!contributeMode && guidanceActive && selectedTombe && (() => {
+        const selectedParts = getBilingualDisplayParts(selectedTombe);
+        const tombVisualNote =
+          (lang === 'ar' ? selectedTombe.notesAr : selectedTombe.notesFr) ||
+          selectedTombe.notesFr ||
+          selectedTombe.notesAr ||
+          selectedTombe.notes ||
+          '';
+        const gpsAccuracyVal =
+          effectiveGuidanceOrigin?.isLiveGps && effectiveGuidanceOrigin.accuracy !== null
+            ? Math.round(effectiveGuidanceOrigin.accuracy)
+            : null;
+        const gpsPillClass =
+          gpsAccuracyVal === null
+            ? ''
+            : gpsAccuracyVal <= 5
+              ? 'bg-[#14532D]/10 text-[#14532D] border-[#14532D]/25'
+              : gpsAccuracyVal <= 15
+                ? 'bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]'
+                : 'bg-[#FEF2F2] text-[#B91C1C] border-[#FCA5A5]';
 
-          {guidanceError ? (
-            <p className="text-xs text-[#991B1B] mt-2 leading-relaxed">{guidanceError}</p>
-          ) : userPosition && routeDistanceMeters !== null && compassGuidance ? (
-            <div className="mt-2.5 pt-2.5 border-t border-[#E4E2DC] space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className="relative w-12 h-12 rounded-full bg-[#14532D]/10 border-2 border-[#14532D]/35 flex items-center justify-center shrink-0"
-                    aria-label={`${compassGuidance.bearingLabel} (${compassGuidance.bearingDeg}°)`}
+        return (
+          <div className="absolute top-3 start-3 end-3 sm:end-auto sm:max-w-md z-[400] bg-white border border-[#14532D] rounded-xl shadow-lg p-3.5 max-h-[68vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#14532D]">
+                  <Navigation className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('guidanceActiveTitle')}</span>
+                </div>
+                <p
+                  dir={selectedParts.primaryLine.dir}
+                  lang={selectedParts.primaryLine.lang}
+                  className="text-sm font-semibold text-[#18181B] truncate mt-0.5"
+                >
+                  {selectedParts.primaryLine.prenom} {selectedParts.primaryLine.nom} ·{' '}
+                  {formatZone(selectedTombe.carre)}
+                </p>
+                {selectedParts.secondaryLine && (
+                  <p
+                    dir={selectedParts.secondaryLine.dir}
+                    lang={selectedParts.secondaryLine.lang}
+                    className="text-[11px] font-medium text-[#52525B] truncate"
                   >
-                    <svg
-                      viewBox="0 0 36 36"
-                      className="w-7 h-7 text-[#14532D] transition-transform duration-150 ease-out"
-                      style={{ transform: `rotate(${compassGuidance.arrowAngleDeg}deg)` }}
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M18 4L27 29L18 23.5L9 29L18 4Z"
-                        fill="currentColor"
-                        stroke="#FFFFFF"
-                        strokeWidth="1.5"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </div>
+                    {selectedParts.secondaryLine.prenom} {selectedParts.secondaryLine.nom}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={onStopGuidance}
+                className="p-2 text-[#52525B] hover:text-[#18181B] rounded-lg hover:bg-[#F4F3EE] min-h-[42px] min-w-[42px] flex items-center justify-center shrink-0 cursor-pointer"
+                aria-label={t('stopGuidanceBtn')}
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
 
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-semibold text-[#18181B] tabular-nums">
-                      <span>{formatDistance(routeDistanceMeters)}</span>
-                      <span className="text-[#A1A1AA]" aria-hidden="true">
-                        ·
-                      </span>
-                      <span className="text-[#52525B] font-medium">
-                        {estimateWalkMinutes(routeDistanceMeters)}
-                      </span>
-                      <span className="text-[#A1A1AA]" aria-hidden="true">
-                        ·
-                      </span>
-                      <span className="text-[#52525B] font-medium">
-                        {compassGuidance.bearingLabel}
-                      </span>
-                    </div>
-
-                    <p className="text-[11px] font-medium text-[#14532D] truncate">
-                      {compassGuidance.isAccessTarget
-                        ? `${t('compassTargetAccess')} ${compassGuidance.accessLabel}`
-                        : t('compassTargetGrave')}
-                    </p>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                          compass.source === 'magnetic'
-                            ? 'bg-[#14532D]/12 text-[#14532D]'
-                            : compass.source === 'gps'
-                              ? 'bg-[#1D4ED8]/12 text-[#1D4ED8]'
-                              : 'bg-[#EFECE6] text-[#52525B]'
+            {/* Origin Selector: Live GPS or Parking P1-P4 / Entrances */}
+            {guidanceOriginPresets.length > 0 && (
+              <div className="mt-2.5 pt-2.5 border-t border-[#EFECE6] space-y-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#3F3F46]">
+                  {t('guidanceOriginLabel')}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setGuidanceOriginId('gps')}
+                    className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+                      guidanceOriginId === 'gps'
+                        ? 'bg-[#14532D] text-white border-[#14532D]'
+                        : 'bg-[#F7F6F2] text-[#27272A] border-[#D4D0C5] hover:bg-[#EFECE6]'
+                    }`}
+                  >
+                    <LocateFixed className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t('guidanceOriginGps')}</span>
+                  </button>
+                  {guidanceOriginPresets.map((preset) => {
+                    const isSelected = guidanceOriginId === preset.id;
+                    const isRecommended = preset.id === recommendedOriginId;
+                    const chipLabel = lang === 'ar' ? preset.shortAr : preset.shortFr;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => setGuidanceOriginId(preset.id)}
+                        title={`${lang === 'ar' ? preset.labelAr : preset.labelFr} (${formatDistance(preset.distMeters)})`}
+                        className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+                          isSelected
+                            ? 'bg-[#1E3A8A] text-white border-[#1E3A8A]'
+                            : 'bg-white text-[#27272A] border-[#D4D0C5] hover:bg-[#F4F3EE]'
                         }`}
                       >
-                        <Compass className="w-3 h-3 shrink-0" aria-hidden="true" />
-                        <span>
-                          {compass.source === 'magnetic'
-                            ? t('compassSourceMagnetic')
-                            : compass.source === 'gps'
-                              ? t('compassSourceGps')
-                              : t('compassSourceBearing')}
-                        </span>
-                      </span>
+                        <span>{chipLabel}</span>
+                        {isRecommended && (
+                          <span
+                            className={`w-2 h-2 rounded-full ${isSelected ? 'bg-[#FCD34D]' : 'bg-[#14532D]'}`}
+                            aria-label={t('guidanceOriginRecommended')}
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
-                      <span className="text-[11px] text-[#52525B] font-mono tabular-nums">
-                        GPS ±{Math.round(userPosition.accuracy)} m
+            {/* Main Guidance Readout */}
+            {guidanceError && guidanceOriginId === 'gps' ? (
+              <div className="mt-2.5 pt-2.5 border-t border-[#E4E2DC] space-y-1.5">
+                <p className="text-xs text-[#991B1B] leading-relaxed">{guidanceError}</p>
+              </div>
+            ) : effectiveGuidanceOrigin && routeDistanceMeters !== null && compassGuidance ? (
+              <div className="mt-2.5 pt-2.5 border-t border-[#E4E2DC] space-y-2">
+                {/* Arrival / Approach Highlight */}
+                {compassGuidance.isArrived && (
+                  <div className="p-2.5 rounded-lg bg-[#ECFDF5] border border-[#14532D]/35 text-[#14532D] space-y-0.5">
+                    <p className="text-xs font-bold flex items-center gap-1.5">
+                      <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>{t('guidanceArrivedTitle')}</span>
+                    </p>
+                    <p className="text-[11px] leading-snug text-[#166534]">
+                      {t('guidanceArrivedBody')}
+                    </p>
+                  </div>
+                )}
+                {!compassGuidance.isArrived && compassGuidance.isApproaching && (
+                  <div className="px-2.5 py-1.5 rounded-lg bg-[#FEF3C7]/75 border border-[#D97706]/35 text-[#92400E] text-[11px] font-semibold">
+                    {t('guidanceApproachTitle')} · {formatDistance(compassGuidance.directMetersToGrave)}
+                  </div>
+                )}
+
+                {/* Compass & Distance Row */}
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`relative w-14 h-14 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                      compassGuidance.isArrived
+                        ? 'bg-[#14532D] border-[#14532D] text-white'
+                        : 'bg-[#14532D]/10 border-[#14532D]/40 text-[#14532D]'
+                    }`}
+                    aria-label={`${compassGuidance.bearingLabel} (${compassGuidance.bearingDeg}°)`}
+                  >
+                    {compassGuidance.isArrived ? (
+                      <Check className="w-7 h-7" aria-hidden="true" />
+                    ) : (
+                      <svg
+                        viewBox="0 0 36 36"
+                        className="w-8 h-8 transition-transform duration-150 ease-out"
+                        style={{ transform: `rotate(${compassGuidance.arrowAngleDeg}deg)` }}
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M18 3L28 30L18 24L8 30L18 3Z"
+                          fill="currentColor"
+                          stroke="#FFFFFF"
+                          strokeWidth="1.5"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 tabular-nums">
+                      <span className="text-lg font-bold text-[#18181B]">
+                        {formatDistance(routeDistanceMeters)}
                       </span>
+                      <span className="text-xs font-medium text-[#52525B]">
+                        · {estimateWalkMinutes(routeDistanceMeters, lang)}
+                      </span>
+                    </div>
+                    <p className="text-xs font-semibold text-[#14532D] truncate">
+                      {compassGuidance.bearingLabel}
+                      {compassGuidance.isAccessTarget
+                        ? ` · ${t('compassTargetAccess')} ${compassGuidance.accessLabel}`
+                        : ` · ${t('compassTargetGrave')}`}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      {effectiveGuidanceOrigin.isLiveGps ? (
+                        <>
+                          <span
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                              compass.source === 'magnetic'
+                                ? 'bg-[#14532D]/12 text-[#14532D]'
+                                : compass.source === 'gps'
+                                  ? 'bg-[#1D4ED8]/12 text-[#1D4ED8]'
+                                  : 'bg-[#EFECE6] text-[#52525B]'
+                            }`}
+                          >
+                            <Compass className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span>
+                              {compass.source === 'magnetic'
+                                ? t('compassSourceMagnetic')
+                                : compass.source === 'gps'
+                                  ? t('compassSourceGps')
+                                  : t('compassSourceBearing')}
+                            </span>
+                          </span>
+                          {gpsAccuracyVal !== null && (
+                            <span className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-mono font-semibold tabular-nums ${gpsPillClass}`}>
+                              GPS ±{gpsAccuracyVal} m
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#1E3A8A]/10 text-[#1E3A8A] text-[10px] font-semibold">
+                          {lang === 'ar' ? effectiveGuidanceOrigin.labelAr : effectiveGuidanceOrigin.labelFr}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
+
+                {/* Weak GPS Warning */}
+                {effectiveGuidanceOrigin.isLiveGps && gpsAccuracyVal !== null && gpsAccuracyVal > 15 && (
+                  <p className="text-[11px] font-medium text-[#B91C1C] bg-[#FEF2F2] border border-[#FCA5A5] rounded-lg px-2.5 py-1.5 leading-snug">
+                    {t('guidanceGpsWeakHint')}
+                  </p>
+                )}
+
+                {/* Preview Note for P1-P4 / Gates */}
+                {!effectiveGuidanceOrigin.isLiveGps && (
+                  <p className="text-[11px] text-[#1E3A8A] bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg px-2.5 py-1.5 leading-snug">
+                    {t('guidanceOriginPreviewNote')}
+                  </p>
+                )}
+
+                {/* Visual Headstone Note for Last Meters */}
+                {tombVisualNote && (compassGuidance.isArrived || compassGuidance.isApproaching || showGuidanceSteps) && (
+                  <p className="text-[11px] text-[#27272A] bg-[#F7F6F2] border border-[#E4E2DC] rounded-lg px-2.5 py-1.5 leading-snug">
+                    <strong className="text-[#14532D]">{t('guidanceVisualNoteLabel')}</strong> {tombVisualNote}
+                  </p>
+                )}
+
+                {/* iOS Compass Permission Button */}
+                {effectiveGuidanceOrigin.isLiveGps && compass.needsIosPermission && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void compass.requestPermission();
+                    }}
+                    className="w-full min-h-[38px] px-3 py-1.5 bg-[#14532D]/10 hover:bg-[#14532D]/15 border border-[#14532D]/30 text-[#14532D] text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Compass className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t('enableCompassBtn')}</span>
+                  </button>
+                )}
               </div>
+            ) : (
+              <div className="mt-2 space-y-2">
+                <p className="text-xs text-[#52525B]">{t('acquiringGps')}</p>
+                {compass.needsIosPermission && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void compass.requestPermission();
+                    }}
+                    className="w-full min-h-[38px] px-3 py-1.5 bg-[#14532D]/10 hover:bg-[#14532D]/15 border border-[#14532D]/30 text-[#14532D] text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Compass className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t('enableCompassBtn')}</span>
+                  </button>
+                )}
+              </div>
+            )}
 
-              {compass.needsIosPermission && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    void compass.requestPermission();
-                  }}
-                  className="w-full min-h-[38px] px-3 py-1.5 bg-[#14532D]/10 hover:bg-[#14532D]/15 border border-[#14532D]/30 text-[#14532D] text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Compass className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{t('enableCompassBtn')}</span>
-                </button>
+            {/* Collapsible Step-by-Step Walking Summary */}
+            <div className="mt-2 pt-2 border-t border-[#EFECE6]">
+              <button
+                type="button"
+                onClick={() => setShowGuidanceSteps((prev) => !prev)}
+                className="w-full flex items-center justify-between text-[11px] font-semibold text-[#27272A] hover:text-[#14532D] py-0.5 cursor-pointer"
+              >
+                <span>{t('guidanceToggleDetails')}</span>
+                {showGuidanceSteps ? (
+                  <ChevronUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                )}
+              </button>
+              {showGuidanceSteps && (
+                <div className="mt-1.5 space-y-1.5 text-[11px] text-[#27272A] leading-relaxed">
+                  {effectiveGuidanceOrigin && (
+                    <ol className="space-y-1 ps-3 list-decimal marker:text-[#14532D] marker:font-bold">
+                      <li>
+                        <strong>{t('guidanceStepStart')} :</strong>{' '}
+                        {lang === 'ar' ? effectiveGuidanceOrigin.labelAr : effectiveGuidanceOrigin.labelFr}
+                      </li>
+                      {computedGuidanceRoute?.accessPoint && (
+                        <li>
+                          <strong>{t('guidanceStepAccess')} :</strong>{' '}
+                          {lang === 'ar' ? computedGuidanceRoute.accessPoint.labelAr : computedGuidanceRoute.accessPoint.labelFr}
+                        </li>
+                      )}
+                      <li>
+                        <strong>{t('guidanceStepArrive')} :</strong> {formatZone(selectedTombe.carre)}
+                        {selectedTombe.regionCarre ? ` · ${formatZone(selectedTombe.regionCarre)}` : ''}
+                      </li>
+                    </ol>
+                  )}
+                  <p className="text-[#52525B] pt-1 border-t border-[#EFECE6]">
+                    {buildLandmarkGuidance(selectedTombe, lang, landmarks, alleys).instructionText}
+                  </p>
+                </div>
               )}
             </div>
-          ) : (
-            <div className="mt-2 space-y-2">
-              <p className="text-xs text-[#52525B]">{t('acquiringGps')}</p>
-              {compass.needsIosPermission && (
+
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+              {effectiveGuidanceOrigin && (
                 <button
                   type="button"
-                  onClick={() => {
-                    void compass.requestPermission();
-                  }}
-                  className="w-full min-h-[38px] px-3 py-1.5 bg-[#14532D]/10 hover:bg-[#14532D]/15 border border-[#14532D]/30 text-[#14532D] text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  onClick={handleFitGuidanceRoute}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18181B] bg-[#F4F3EE] hover:bg-[#E4E2DC] px-2.5 py-1.5 rounded-lg cursor-pointer"
                 >
-                  <Compass className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{t('enableCompassBtn')}</span>
+                  <Maximize2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('guidanceFitRouteBtn')}</span>
                 </button>
               )}
+              <a
+                href={buildGoogleMapsWalkingUrl(selectedTombe.latitude, selectedTombe.longitude)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#14532D] hover:underline"
+              >
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{t('openInGoogleMaps')}</span>
+              </a>
             </div>
-          )}
-
-          <p className="mt-2 pt-2 border-t border-[#EFECE6] text-[11px] text-[#27272A] leading-relaxed">
-            {buildLandmarkGuidance(selectedTombe, lang, landmarks, alleys).instructionText}
-          </p>
-
-          <div className="mt-2.5 flex items-center gap-2">
-            <a
-              href={buildGoogleMapsWalkingUrl(selectedTombe.latitude, selectedTombe.longitude)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#14532D] hover:underline"
-            >
-              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t('openInGoogleMaps')}</span>
-            </a>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Live GPS Zone Detection Banner */}
       {!contributeMode && !guidanceActive && !activeCarreZone && userPosition && detectedUserZone && (

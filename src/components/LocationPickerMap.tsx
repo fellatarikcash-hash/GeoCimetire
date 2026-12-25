@@ -3,6 +3,7 @@ import L from 'leaflet';
 import { Crosshair } from 'lucide-react';
 import {
   CEMETERY_CENTER,
+  CEMETERY_PARKINGS,
   CEMETERY_PERIMETER,
   CEMETERY_ZONES,
   type CemeteryZone,
@@ -193,7 +194,8 @@ export function LocationPickerMap({
       });
 
       if (currentZoom >= 17) {
-        poly.bindTooltip(currentZoom >= 18 ? zone.name : `C${zone.code}`, {
+        const shortCode = /^[A-Za-z]/.test(zone.code) ? zone.code : `C${zone.code}`;
+        poly.bindTooltip(currentZoom >= 18 ? zone.name : shortCode, {
           permanent: true,
           direction: 'center',
           className: 'cemetery-carre-label',
@@ -202,7 +204,27 @@ export function LocationPickerMap({
 
       poly.addTo(group);
     });
-  }, [baseLayer, currentZoom, cemeteryZones]);
+
+    if (cemeteryZones === CEMETERY_ZONES) {
+      CEMETERY_PARKINGS.forEach((pk) => {
+        const parkPoly = L.polygon(pk.coordinates, {
+          color: '#164E63',
+          weight: 1.5,
+          fillColor: '#0E7490',
+          fillOpacity: baseLayer === 'satellite' ? 0.5 : 0.35,
+          interactive: false,
+        });
+        if (currentZoom >= 17) {
+          parkPoly.bindTooltip(lang === 'ar' ? pk.nameAr : pk.nameFr, {
+            permanent: true,
+            direction: 'center',
+            className: 'cemetery-landmark-label',
+          });
+        }
+        parkPoly.addTo(group);
+      });
+    }
+  }, [baseLayer, currentZoom, cemeteryZones, lang]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -257,7 +279,7 @@ export function LocationPickerMap({
   }, [latitude, longitude, accuracyMeters]);
 
   return (
-    <div className="relative w-full h-[360px] lg:h-full lg:min-h-[520px] rounded-xl overflow-hidden border border-[#D4D0C5] bg-[#E8E6DF]">
+    <div className="relative isolate z-0 w-full h-[360px] lg:h-full lg:min-h-[520px] rounded-xl overflow-hidden border border-[#D4D0C5] bg-[#E8E6DF]">
       <div ref={containerRef} className="w-full h-full" />
 
       {/* Top-right Layer & Recenter Controls */}

@@ -19,6 +19,7 @@ import type { CemeteryLandmark, Tombe, TombeStatut } from '../types.ts';
 import {
   CEMETERY_CENTER,
   CEMETERY_DEFAULT_ZOOM,
+  CEMETERY_PARKINGS,
   CEMETERY_PERIMETER,
   CEMETERY_ZONES,
   CARRE_OPTIONS,
@@ -163,6 +164,21 @@ export function AdminCemeteryMap({
         className: 'cemetery-carre-label',
       });
       polygon.addTo(zonesGroup);
+    });
+
+    CEMETERY_PARKINGS.forEach((pk) => {
+      const parkPoly = L.polygon(pk.coordinates, {
+        color: '#164E63',
+        weight: 1.5,
+        fillColor: '#0E7490',
+        fillOpacity: 0.35,
+      });
+      parkPoly.bindTooltip(pk.nameFr, {
+        permanent: false,
+        direction: 'center',
+        className: 'cemetery-landmark-label',
+      });
+      parkPoly.addTo(zonesGroup);
     });
 
     const observer = new ResizeObserver(() => {
@@ -342,7 +358,7 @@ export function AdminCemeteryMap({
   const unnamedCount = tombes.filter((t) => t.statut === 'non_identifiee').length;
 
   return (
-    <div className="relative w-full h-[700px] bg-[#E8E6DF] rounded-2xl overflow-hidden border border-[#D4D0C5] shadow-sm">
+    <div className="relative isolate z-0 w-full h-[700px] bg-[#E8E6DF] rounded-2xl overflow-hidden border border-[#D4D0C5] shadow-sm">
       <div ref={containerRef} className="w-full h-full" />
 
       {/* Top Left Controls: Filters & Search */}

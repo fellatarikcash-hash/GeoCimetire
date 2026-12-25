@@ -46,10 +46,10 @@ export function isInsideCemeteryPerimeter(
 }
 
 export function extractBaseCarreName(carreLabel: string): string {
-  const match = /(Carré\s+\d+)/i.exec(carreLabel);
+  const match = /(Carré\s+(?:[A-C]\d{1,2}|\d+))/i.exec(carreLabel);
   if (match) {
-    const num = match[1].replace(/^Carré\s+/i, '');
-    return `Carré ${num}`;
+    const raw = match[1].replace(/^Carré\s+/i, '');
+    return `Carré ${/^[a-c]/i.test(raw) ? raw.toUpperCase() : raw}`;
   }
   return carreLabel;
 }
@@ -256,8 +256,16 @@ export function formatDistance(meters: number): string {
   return `${(meters / 1000).toFixed(2).replace('.', ',')} km`;
 }
 
-export function estimateWalkMinutes(meters: number): string {
+export function estimateWalkMinutes(meters: number, lang: 'fr' | 'ar' = 'fr'): string {
   const minutes = Math.max(1, Math.round(meters / 75));
+  if (lang === 'ar') {
+    if (minutes < 60) {
+      return `${minutes} د مشيًا`;
+    }
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return `${h} س ${m > 0 ? `${m} د` : ''} مشيًا`.trim();
+  }
   if (minutes < 60) {
     return `${minutes} min à pied`;
   }
@@ -284,9 +292,15 @@ export function computeRelativeCompassAngle(targetBearingDeg: number, headingDeg
   return normalizeAngle360(targetBearingDeg - headingDeg);
 }
 
-export function computeBearingLabel(lat1: number, lon1: number, lat2: number, lon2: number): string {
+export function computeBearingLabel(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+  lang: 'fr' | 'ar' = 'fr',
+): string {
   const bearing = computeBearingDegrees(lat1, lon1, lat2, lon2);
-  const directions = [
+  const directionsFr = [
     'Nord',
     'Nord-Est',
     'Est',
@@ -296,7 +310,18 @@ export function computeBearingLabel(lat1: number, lon1: number, lat2: number, lo
     'Ouest',
     'Nord-Ouest',
   ];
-  return directions[Math.round(bearing / 45) % 8];
+  const directionsAr = [
+    'الشمال',
+    'الشمال الشرقي',
+    'الشرق',
+    'الجنوب الشرقي',
+    'الجنوب',
+    'الجنوب الغربي',
+    'الغرب',
+    'الشمال الغربي',
+  ];
+  const list = lang === 'ar' ? directionsAr : directionsFr;
+  return list[Math.round(bearing / 45) % 8];
 }
 
 export function buildGoogleMapsWalkingUrl(latitude: number, longitude: number): string {

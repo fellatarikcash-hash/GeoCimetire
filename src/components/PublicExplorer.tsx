@@ -867,18 +867,18 @@ export function PublicExplorer({
   return (
     <div className="max-w-[1600px] mx-auto w-full flex-1 flex flex-col">
       {/* Mobile View Switcher (Recherche vs Carte — large high-contrast toggle) */}
-      <div className="lg:hidden px-3 py-2.5 bg-white border-b border-[#E4E2DC] flex items-center justify-between gap-2.5">
+      <div className="lg:hidden sticky top-0 z-30 px-3 py-2 bg-white/95 backdrop-blur-md border-b border-[#E4E2DC] shadow-[0_1px_3px_rgba(0,0,0,0.04)] flex items-center justify-between gap-2.5 touch-manipulation">
         <div className="text-xs sm:text-sm font-medium text-[#3F3F46] tabular-nums truncate min-w-0">
           {hasSearched
             ? `${tombes.length} ${tombes.length > 1 ? t('resultsFoundPlural') : t('resultsFoundSingle')}`
             : t('cemeteryTitle')}
         </div>
-        <div className="flex items-center p-1 bg-[#EFECE6] rounded-xl shrink-0">
+        <div className="flex items-center p-1 bg-[#EFECE6] rounded-xl shrink-0 shadow-inner">
           <button
             type="button"
             onClick={() => setMobilePanel('list')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg min-h-[44px] cursor-pointer transition-colors ${
-              mobilePanel === 'list' ? 'bg-[#14532D] text-white shadow-sm' : 'text-[#27272A]'
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg min-h-[44px] cursor-pointer transition-all duration-150 active:scale-[0.96] touch-manipulation ${
+              mobilePanel === 'list' ? 'bg-[#14532D] text-white shadow-sm' : 'text-[#27272A] hover:text-black'
             }`}
           >
             <List className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -887,8 +887,8 @@ export function PublicExplorer({
           <button
             type="button"
             onClick={() => setMobilePanel('map')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg min-h-[44px] cursor-pointer transition-colors ${
-              mobilePanel === 'map' ? 'bg-[#14532D] text-white shadow-sm' : 'text-[#27272A]'
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg min-h-[44px] cursor-pointer transition-all duration-150 active:scale-[0.96] touch-manipulation ${
+              mobilePanel === 'map' ? 'bg-[#14532D] text-white shadow-sm' : 'text-[#27272A] hover:text-black'
             }`}
           >
             <MapIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -902,7 +902,7 @@ export function PublicExplorer({
         {/* Left Sidebar: Quick Direct Contribution Panel OR Privacy-First Search */}
         <aside
           className={`bg-[#F7F6F2] border-e border-[#E4E2DC] flex flex-col lg:max-h-[calc(100vh-4rem)] ${
-            mobilePanel === 'list' ? 'flex' : 'hidden lg:flex'
+            mobilePanel === 'list' ? 'flex animate-panel-enter' : 'hidden lg:flex'
           }`}
         >
           {contributeMode ? (
@@ -1020,7 +1020,7 @@ export function PublicExplorer({
                             type="button"
                             onClick={() => setFiltersExpanded((prev) => !prev)}
                             aria-expanded={filtersExpanded}
-                            className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[42px] rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition-colors ${
+                            className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[42px] rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition-all duration-150 active:scale-95 touch-manipulation ${
                               filtersExpanded || activeRefineCount > 0
                                 ? 'bg-[#14532D]/10 border-[#14532D]/35 text-[#14532D]'
                                 : 'bg-[#F7F6F2] border-[#D4D0C5] text-[#27272A]'
@@ -1065,7 +1065,7 @@ export function PublicExplorer({
                                       setCarreFilter('all');
                                     }
                                   }}
-                                  className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
+                                  className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all duration-150 active:scale-95 touch-manipulation cursor-pointer tabular-nums ${
                                     active
                                       ? 'text-white border-transparent shadow-sm'
                                       : 'bg-white border-[#D4D0C5] text-[#27272A] hover:bg-[#F7F6F2]'
@@ -1081,8 +1081,8 @@ export function PublicExplorer({
 
                         <div
                           className={`${
-                            filtersExpanded ? 'grid' : 'hidden sm:grid'
-                          } grid-cols-1 sm:grid-cols-3 gap-2`}
+                            filtersExpanded ? 'grid animate-panel-enter' : 'hidden sm:grid'
+                          } grid-cols-1 sm:grid-cols-3 gap-2 transition-all duration-200 ease-out`}
                         >
                           <div>
                             <label htmlFor="search-carre" className="sr-only">
@@ -1696,7 +1696,7 @@ export function PublicExplorer({
                                 key={zone.carre}
                                 type="button"
                                 onClick={() => handleFocusMatchingZone(zone.carre)}
-                                className={`text-start px-3 py-2.5 rounded-xl border transition-colors min-h-[48px] cursor-pointer ${
+                                className={`text-start px-3 py-2.5 rounded-xl border transition-all duration-150 active:scale-[0.98] touch-manipulation min-h-[48px] cursor-pointer ${
                                   isActive
                                     ? 'bg-[#14532D] text-white border-[#14532D] shadow-sm'
                                     : 'bg-white text-[#18181B] border-[#14532D]/25 hover:border-[#14532D]'
@@ -1789,7 +1789,7 @@ export function PublicExplorer({
                             <button
                               type="button"
                               onClick={() => handleSelectTombe(tombe)}
-                              className={`w-full text-start px-4 py-3.5 flex items-center justify-between gap-3 transition-colors min-h-[72px] cursor-pointer ${
+                              className={`w-full text-start px-4 py-3.5 flex items-center justify-between gap-3 transition-all duration-150 active:scale-[0.985] active:bg-[#F2EFE9] touch-manipulation min-h-[72px] cursor-pointer ${
                                 isSelected ? 'bg-[#14532D]/[0.07]' : 'hover:bg-[#F7F6F2]'
                               }`}
                             >
@@ -1881,8 +1881,8 @@ export function PublicExplorer({
                               </div>
 
                               <ChevronIcon
-                                className={`w-4 h-4 shrink-0 ${
-                                  isSelected ? 'text-[#14532D]' : 'text-[#A1A1AA]'
+                                className={`w-4 h-4 shrink-0 transition-transform duration-150 ${
+                                  isSelected ? 'text-[#14532D] translate-x-1 rtl:-translate-x-1' : 'text-[#A1A1AA]'
                                 }`}
                                 aria-hidden="true"
                               />
@@ -1902,7 +1902,7 @@ export function PublicExplorer({
         <section
           aria-label={t('cemeteryTitle')}
           className={`relative flex-1 min-h-[calc(100vh-11rem)] lg:min-h-[calc(100vh-4rem)] ${
-            mobilePanel === 'map' ? 'block' : 'hidden lg:block'
+            mobilePanel === 'map' ? 'block animate-panel-enter' : 'hidden lg:block'
           }`}
         >
           <CemeteryMap
@@ -1955,7 +1955,10 @@ export function PublicExplorer({
 
           {/* Mobile Bottom Sheet for Direct-on-Map Contribution Form */}
           {contributeMode && draftPin && mobileDraftFormOpen && (
-            <div className="lg:hidden fixed bottom-16 left-3 right-3 z-[450] max-h-[68vh] overflow-y-auto shadow-2xl rounded-2xl">
+            <div className="lg:hidden fixed bottom-16 sm:bottom-20 inset-x-2 sm:inset-x-4 z-[450] max-h-[70vh] overflow-y-auto momentum-scroll shadow-2xl rounded-2xl bg-white border border-[#E4E2DC] animate-sheet-slide-up touch-manipulation">
+              <div className="pt-2 pb-1 flex justify-center cursor-grab active:cursor-grabbing">
+                <div className="w-10 h-1 bg-[#D4D0C5] rounded-full" aria-hidden="true" />
+              </div>
               <QuickContributePanel
                 idPrefix="quick-mobile"
                 isPanelVisible={!isDesktop}
@@ -1993,7 +1996,10 @@ export function PublicExplorer({
 
           {/* Mobile Bottom Sheet for Selected Tomb while in Map mode */}
           {!contributeMode && selectedTombe && mobilePanel === 'map' && (
-            <div className="lg:hidden fixed bottom-[72px] left-3 right-3 z-[450] max-h-[54vh] overflow-y-auto shadow-2xl rounded-2xl">
+            <div className="lg:hidden fixed bottom-16 sm:bottom-20 inset-x-2 sm:inset-x-4 z-[450] max-h-[58vh] overflow-y-auto momentum-scroll shadow-2xl rounded-2xl bg-white border border-[#E4E2DC] animate-sheet-slide-up touch-manipulation">
+              <div className="pt-2 pb-1 flex justify-center cursor-grab active:cursor-grabbing">
+                <div className="w-10 h-1 bg-[#D4D0C5] rounded-full" aria-hidden="true" />
+              </div>
               <DeceasedDetailCard
                 idPrefix="detail-mobile"
                 isPanelVisible={!isDesktop}

@@ -348,7 +348,7 @@ export function QuickContributePanel({
   };
 
   return (
-    <div className="bg-white border border-[#D4D0C5] rounded-2xl overflow-hidden shadow-sm flex flex-col">
+    <div className="bg-white border border-[#D4D0C5] rounded-2xl overflow-hidden shadow-sm flex flex-col touch-manipulation">
       {/* Header with 3-step progression */}
       <div className="p-4 border-b border-[#E4E2DC] bg-[#F7F6F2]/70 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
@@ -725,7 +725,7 @@ export function QuickContributePanel({
             <button
               type="submit"
               disabled={submitting || gpsBlocksSubmit}
-              className="w-full min-h-[46px] px-4 py-2.5 bg-[#14532D] hover:bg-[#166534] text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="w-full min-h-[46px] px-4 py-2.5 bg-[#14532D] hover:bg-[#166534] text-white text-sm font-semibold rounded-xl transition-all duration-150 active:scale-[0.98] touch-manipulation disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {submitting ? t('savingDb') : t('saveTombBtn')}
             </button>

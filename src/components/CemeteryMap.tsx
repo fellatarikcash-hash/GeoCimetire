@@ -1856,13 +1856,13 @@ export function CemeteryMap({
         </div>
 
         {/* Compact vertical utility rail */}
-        <div className="flex flex-col items-end gap-1.5">
+        <div className="flex flex-col items-end gap-1.5 touch-manipulation">
           <button
             type="button"
             onClick={() =>
               contributeMode ? onCancelContributeMode() : onStartContributeMode()
             }
-            className={`sm:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl border shadow-md transition-colors cursor-pointer ${
+            className={`sm:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl border shadow-md transition-all duration-150 active:scale-90 cursor-pointer touch-manipulation ${
               contributeMode
                 ? 'bg-[#18181B] text-white border-[#18181B]'
                 : 'bg-[#14532D] hover:bg-[#166534] text-white border-[#14532D]'
@@ -1881,7 +1881,7 @@ export function CemeteryMap({
             type="button"
             onClick={onLocateUser}
             disabled={locatingUser}
-            className="inline-flex items-center justify-center w-10 h-10 bg-white/95 backdrop-blur-sm text-[#18181B] hover:text-[#14532D] border border-[#D4D0C5] rounded-xl shadow-md transition-colors disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center justify-center w-10 h-10 bg-white/95 backdrop-blur-sm text-[#18181B] hover:text-[#14532D] border border-[#D4D0C5] rounded-xl shadow-md transition-all duration-150 active:scale-90 disabled:opacity-60 cursor-pointer touch-manipulation"
             title={t('locateMeTitle')}
             aria-label={t('locateMeTitle')}
           >
@@ -1891,7 +1891,7 @@ export function CemeteryMap({
           <button
             type="button"
             onClick={handleRecenter}
-            className="inline-flex items-center justify-center w-10 h-10 bg-white/95 backdrop-blur-sm text-[#18181B] hover:text-[#14532D] border border-[#D4D0C5] rounded-xl shadow-md transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center w-10 h-10 bg-white/95 backdrop-blur-sm text-[#18181B] hover:text-[#14532D] border border-[#D4D0C5] rounded-xl shadow-md transition-all duration-150 active:scale-90 cursor-pointer touch-manipulation"
             title={t('recenterTitle')}
             aria-label={t('recenterTitle')}
           >
@@ -1904,7 +1904,7 @@ export function CemeteryMap({
       {boundaryNotice && (
         <div
           role="alert"
-          className="absolute bottom-14 sm:bottom-16 left-1/2 -translate-x-1/2 z-[450] max-w-md w-[calc(100%-1.5rem)] bg-[#FEF2F2] border-2 border-[#DC2626]/50 text-[#991B1B] rounded-xl shadow-lg px-3.5 py-2.5 text-xs font-medium flex items-center justify-between gap-2"
+          className="absolute bottom-14 sm:bottom-16 left-1/2 -translate-x-1/2 z-[450] max-w-md w-[calc(100%-1.5rem)] bg-[#FEF2F2] border-2 border-[#DC2626]/50 text-[#991B1B] rounded-xl shadow-lg px-3.5 py-2.5 text-xs font-medium flex items-center justify-between gap-2 animate-banner-in touch-manipulation"
         >
           <span>{boundaryNotice}</span>
           <button
@@ -1920,7 +1920,7 @@ export function CemeteryMap({
 
       {/* Top-start Direct-on-Map Contribution Guided Overlay */}
       {contributeMode && (
-        <div className="absolute top-3 start-3 end-3 sm:end-auto sm:max-w-sm z-[400] bg-white border-2 border-[#14532D] rounded-xl shadow-xl p-3.5 space-y-2.5">
+        <div className="absolute top-3 start-3 end-3 sm:end-auto sm:max-w-sm z-[400] bg-white border-2 border-[#14532D] rounded-xl shadow-xl p-3.5 space-y-2.5 animate-banner-in touch-manipulation">
           {!spotlightCarre ? (
             <>
               <p className="text-xs font-semibold text-[#14532D]">{t('step1MapTitle')}</p>
@@ -2097,7 +2097,7 @@ export function CemeteryMap({
                 : 'bg-[#FEF2F2] text-[#B91C1C] border-[#FCA5A5]';
 
         return (
-          <div className="absolute top-3 start-3 end-3 sm:end-auto sm:max-w-md z-[400] bg-white border border-[#14532D] rounded-xl shadow-lg p-3.5 max-h-[68vh] overflow-y-auto">
+          <div className="absolute top-3 start-3 end-3 sm:end-auto sm:max-w-md z-[400] bg-white/95 backdrop-blur-md border border-[#14532D] rounded-xl shadow-xl p-3.5 max-h-[68vh] overflow-y-auto momentum-scroll animate-banner-in touch-manipulation">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[#14532D]">
@@ -2125,7 +2125,7 @@ export function CemeteryMap({
               <button
                 type="button"
                 onClick={onStopGuidance}
-                className="p-2 text-[#52525B] hover:text-[#18181B] rounded-lg hover:bg-[#F4F3EE] min-h-[42px] min-w-[42px] flex items-center justify-center shrink-0 cursor-pointer"
+                className="p-2 text-[#52525B] hover:text-[#18181B] rounded-lg hover:bg-[#F4F3EE] min-h-[42px] min-w-[42px] flex items-center justify-center shrink-0 cursor-pointer transition-transform duration-150 active:scale-90"
                 aria-label={t('stopGuidanceBtn')}
               >
                 <X className="w-5 h-5" aria-hidden="true" />
@@ -2142,7 +2142,7 @@ export function CemeteryMap({
                   <button
                     type="button"
                     onClick={() => setGuidanceOriginId('gps')}
-                    className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+                    className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all duration-150 active:scale-95 touch-manipulation inline-flex items-center gap-1.5 cursor-pointer ${
                       guidanceOriginId === 'gps'
                         ? 'bg-[#14532D] text-white border-[#14532D]'
                         : 'bg-[#F7F6F2] text-[#27272A] border-[#D4D0C5] hover:bg-[#EFECE6]'
@@ -2161,7 +2161,7 @@ export function CemeteryMap({
                         type="button"
                         onClick={() => setGuidanceOriginId(preset.id)}
                         title={`${lang === 'ar' ? preset.labelAr : preset.labelFr} (${formatDistance(preset.distMeters)})`}
-                        className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+                        className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all duration-150 active:scale-95 touch-manipulation inline-flex items-center gap-1.5 cursor-pointer ${
                           isSelected
                             ? 'bg-[#1E3A8A] text-white border-[#1E3A8A]'
                             : 'bg-white text-[#27272A] border-[#D4D0C5] hover:bg-[#F4F3EE]'
@@ -2409,7 +2409,7 @@ export function CemeteryMap({
 
       {/* Live GPS Zone Detection Banner */}
       {!contributeMode && !guidanceActive && !activeCarreZone && userPosition && detectedUserZone && (
-        <div className="absolute top-3 start-3 end-3 sm:end-auto sm:max-w-md z-[400] bg-white border border-[#D4D0C5] rounded-xl shadow-lg p-3.5 space-y-2">
+        <div className="absolute top-3 start-3 end-3 sm:end-auto sm:max-w-md z-[400] bg-white/95 backdrop-blur-md border border-[#D4D0C5] rounded-xl shadow-lg p-3.5 space-y-2 animate-banner-in touch-manipulation">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-[#14532D]">
@@ -2433,7 +2433,7 @@ export function CemeteryMap({
               <button
                 type="button"
                 onClick={() => onZoneClick(detectedUserZone.carre)}
-                className="px-3 py-1.5 bg-[#14532D] hover:bg-[#166534] text-white text-xs font-semibold rounded-lg cursor-pointer"
+                className="px-3 py-1.5 bg-[#14532D] hover:bg-[#166534] text-white text-xs font-semibold rounded-lg cursor-pointer transition-all duration-150 active:scale-95 touch-manipulation"
               >
                 {t('seeCarre')} {formatZone(detectedUserZone.carre)}
               </button>
@@ -2441,7 +2441,7 @@ export function CemeteryMap({
             <button
               type="button"
               onClick={() => onStartContributeMode(detectedUserZone.carre)}
-              className="px-3 py-1.5 bg-[#F4F3EE] hover:bg-[#E4E2DC] text-[#18181B] text-xs font-semibold rounded-lg cursor-pointer"
+              className="px-3 py-1.5 bg-[#F4F3EE] hover:bg-[#E4E2DC] text-[#18181B] text-xs font-semibold rounded-lg cursor-pointer transition-all duration-150 active:scale-95 touch-manipulation"
             >
               {t('addHere')}
             </button>

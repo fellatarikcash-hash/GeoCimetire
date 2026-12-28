@@ -859,7 +859,7 @@ export function DeceasedDetailCard({
                 <button
                   type="button"
                   onClick={guidanceActive ? onStopGuidance : onStartGuidance}
-                  className={`w-full min-h-[50px] px-4 py-2.5 rounded-xl text-base font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`w-full min-h-[50px] px-4 py-2.5 rounded-xl text-base font-semibold inline-flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] touch-manipulation whitespace-nowrap cursor-pointer ${
                     guidanceActive
                       ? 'bg-[#18181B] text-white hover:bg-[#27272A]'
                       : isUnnamed
@@ -875,7 +875,7 @@ export function DeceasedDetailCard({
                   href={buildGoogleMapsWalkingUrl(tombe.latitude, tombe.longitude)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[50px] px-4 py-2.5 rounded-xl text-base font-semibold border border-[#D4D0C5] bg-white hover:bg-[#F4F3EE] text-[#18181B] inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                  className="w-full min-h-[50px] px-4 py-2.5 rounded-xl text-base font-semibold border border-[#D4D0C5] bg-white hover:bg-[#F4F3EE] text-[#18181B] inline-flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] touch-manipulation whitespace-nowrap"
                 >
                   <ExternalLink className="w-5 h-5 shrink-0" aria-hidden="true" />
                   <span>{t('googleMapsBtn')}</span>
@@ -887,7 +887,7 @@ export function DeceasedDetailCard({
                   <button
                     type="button"
                     onClick={() => onToggleFavorite(tombe)}
-                    className={`flex-1 min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    className={`flex-1 min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border inline-flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-95 touch-manipulation cursor-pointer ${
                       isSavedFavorite
                         ? 'bg-[#14532D] text-white border-[#14532D]'
                         : 'text-[#14532D] bg-white hover:bg-[#14532D]/[0.06] border-[#14532D]/35'
@@ -907,7 +907,7 @@ export function DeceasedDetailCard({
                   href={whatsappShareUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#14532D] bg-[#ECFDF5] hover:bg-[#D1FAE5] border border-[#14532D]/35 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#14532D] bg-[#ECFDF5] hover:bg-[#D1FAE5] border border-[#14532D]/35 inline-flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-95 touch-manipulation cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span className="whitespace-nowrap">{t('shareWhatsappBtn')}</span>
@@ -916,7 +916,7 @@ export function DeceasedDetailCard({
                 <button
                   type="button"
                   onClick={handleShareLocation}
-                  className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#27272A] hover:text-[#18181B] hover:bg-[#F4F3EE] border border-[#D4D0C5] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#27272A] hover:text-[#18181B] hover:bg-[#F4F3EE] border border-[#D4D0C5] inline-flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-95 touch-manipulation cursor-pointer"
                 >
                   {sharedLink ? (
                     <>

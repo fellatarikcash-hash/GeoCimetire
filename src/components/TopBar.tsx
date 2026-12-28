@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Home, Info, Languages, MapPin, PlusCircle, QrCode, ShieldCheck } from 'lucide-react';
 import { useI18n } from '../lib/i18n.tsx';
 import { PWAInstallButton } from './PWAInstallButton.tsx';
+import { PWAUpdateCheckButton } from './PWAUpdateNotification.tsx';
+import type { useAppUpdate } from '../hooks/useAppUpdate.ts';
 
 const LARGE_TEXT_KEY = 'geocimetiere_large_text';
 
@@ -11,9 +13,10 @@ interface TopBarProps {
   activeView: AppView;
   onNavigate: (view: AppView) => void;
   onOpenQr?: () => void;
+  updateState?: ReturnType<typeof useAppUpdate>;
 }
 
-export function TopBar({ activeView, onNavigate, onOpenQr }: TopBarProps) {
+export function TopBar({ activeView, onNavigate, onOpenQr, updateState }: TopBarProps) {
   const { lang, toggleLang, t } = useI18n();
   const [largeText, setLargeText] = useState<boolean>(() => {
     try {
@@ -152,6 +155,8 @@ export function TopBar({ activeView, onNavigate, onOpenQr }: TopBarProps) {
                 <span className="hidden sm:inline">QR</span>
               </button>
             )}
+
+            {updateState && <PWAUpdateCheckButton updateState={updateState} variant="topbar" />}
 
             <PWAInstallButton />
 

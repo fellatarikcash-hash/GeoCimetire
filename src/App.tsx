@@ -4,8 +4,10 @@ import { TopBar, type AppView } from './components/TopBar.tsx';
 import { LandingView } from './components/LandingView.tsx';
 import { PublicExplorer } from './components/PublicExplorer.tsx';
 import { OfflineIndicator } from './components/OfflineIndicator.tsx';
+import { PWAUpdateNotification } from './components/PWAUpdateNotification.tsx';
 import { GlobalFooter } from './components/GlobalFooter.tsx';
 import { AppQrModal } from './components/AppQrModal.tsx';
+import { useAppUpdate } from './hooks/useAppUpdate.ts';
 import { useI18n } from './lib/i18n.tsx';
 import { evaluateTombeSearchMatch, getBilingualDisplayParts } from './lib/phonetic.ts';
 import { flushOfflineQueue } from './lib/offlineQueue.ts';
@@ -18,6 +20,7 @@ import {
   ORAN_MUSLIM_CEMETERIES,
   isCemeteryAvailable,
 } from './data/oranCemeteries.ts';
+import { INITIAL_KNOWN_TOMBES } from './data/initialTombes.ts';
 import {
   fetchCemeteries,
   fetchLandmarksAndAlleys,
@@ -112,6 +115,7 @@ function getInitialCemeteryId(): string | null {
 
 export default function App() {
   const { lang, t } = useI18n();
+  const appUpdate = useAppUpdate();
   const [activeView, setActiveView] = useState<AppView>(() =>
     getInitialSharedTombeId() || getInitialCemeteryId() ? 'explorer' : 'landing',
   );
@@ -226,6 +230,7 @@ export default function App() {
       const reason = err instanceof Error ? err.message.trim() : '';
       // Offline PWA fallback: search phonetically across device cache + saved proches (OR nom / nom_conjoint)
       const offlinePoolMap = new Map<string, Tombe>();
+      INITIAL_KNOWN_TOMBES.forEach((item) => offlinePoolMap.set(item.id, item));
       readSavedProches().forEach((item) => offlinePoolMap.set(item.id, item));
       readDeviceCache().forEach((item) => offlinePoolMap.set(item.id, item));
 
@@ -424,7 +429,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F6F2] text-[#18181B]">
-      <TopBar activeView={activeView} onNavigate={setActiveView} onOpenQr={() => setAppQrOpen(true)} />
+      <TopBar
+        activeView={activeView}
+        onNavigate={setActiveView}
+        onOpenQr={() => setAppQrOpen(true)}
+        updateState={appUpdate}
+      />
 
       {/* Real-time Confirmation Message Banner */}
       {notice && (
@@ -560,7 +570,8 @@ export default function App() {
       )}
 
       <OfflineIndicator />
-      <GlobalFooter onOpenQr={() => setAppQrOpen(true)} />
+      <PWAUpdateNotification updateState={appUpdate} />
+      <GlobalFooter onOpenQr={() => setAppQrOpen(true)} updateState={appUpdate} />
       <AppQrModal
         open={appQrOpen}
         onClose={() => setAppQrOpen(false)}

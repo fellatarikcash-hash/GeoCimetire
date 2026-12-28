@@ -4,16 +4,18 @@ import fs from 'fs';
 import path from 'path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { devApiPlugin } from './src/devApiPlugin.ts';
 
 export default defineConfig(() => {
   return {
     base: '/',
     publicDir: 'public',
     plugins: [
+      devApiPlugin(),
       react(),
       tailwindcss(),
       VitePWA({
-        registerType: 'autoUpdate',
+        registerType: 'prompt',
         includeAssets: [
           'icon.svg',
           'apple-touch-icon.png',
@@ -72,6 +74,7 @@ export default defineConfig(() => {
             /^\/demo-guide\.mp4$/i,
             /^\/CAHIER_DES_CHARGES\.md$/i,
             /^\/api\/healthcheck\.php$/i,
+            /^\/version\.json$/i,
           ],
           runtimeCaching: [
             {

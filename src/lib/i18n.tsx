@@ -299,6 +299,13 @@ const FR_TRANSLATIONS = {
   reportCommentLabel: 'Commentaire facultatif',
   reportSubmitBtn: 'Envoyer le signalement',
   reportSuccessMsg: 'Votre signalement a bien été transmis. Merci pour votre contribution.',
+  pwaUpdateAvailableTitle: 'Mise à jour disponible',
+  pwaUpdateAvailableBody: 'Une nouvelle version de Geo-Cimetière est disponible avec les dernières améliorations.',
+  pwaUpdateBtn: 'Mettre à jour maintenant',
+  pwaUpdateDismissBtn: 'Plus tard',
+  pwaCheckUpdateBtn: 'Vérifier les mises à jour',
+  pwaCheckingUpdate: 'Vérification en cours…',
+  pwaAppUpToDate: 'Votre application est à jour (v4.2.1)',
 } as const;
 
 type TranslationKeys = keyof typeof FR_TRANSLATIONS;
@@ -596,6 +603,13 @@ const AR_TRANSLATIONS: Record<TranslationKeys, string> = {
   reportCommentLabel: 'تعليق إضافي اختياري',
   reportSubmitBtn: 'إرسال البلاغ',
   reportSuccessMsg: 'تم إرسال بلاغك بنجاح. شكرًا لمساهمتك.',
+  pwaUpdateAvailableTitle: 'تحديث جديد متوفر',
+  pwaUpdateAvailableBody: 'يتوفر إصدار جديد من جيو مقبرة يتضمن آخر التحسينات.',
+  pwaUpdateBtn: 'تحديث الآن',
+  pwaUpdateDismissBtn: 'لاحقاً',
+  pwaCheckUpdateBtn: 'التحقق من التحديثات',
+  pwaCheckingUpdate: 'جارٍ التحقق…',
+  pwaAppUpToDate: 'تطبيقك مُحدّث إلى آخر إصدار (v4.2.1)',
 };
 
 export function translateLocationLabel(value: string, lang: AppLanguage): string {

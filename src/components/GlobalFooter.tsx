@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { Download, FileText, Heart, Info, PlayCircle, QrCode, ShieldCheck, X } from 'lucide-react';
 import { useI18n } from '../lib/i18n.tsx';
+import { PWAUpdateCheckButton } from './PWAUpdateNotification.tsx';
+import type { useAppUpdate } from '../hooks/useAppUpdate.ts';
 
 interface GlobalFooterProps {
   onOpenQr?: () => void;
+  updateState?: ReturnType<typeof useAppUpdate>;
 }
 
-export function GlobalFooter({ onOpenQr }: GlobalFooterProps) {
+export function GlobalFooter({ onOpenQr, updateState }: GlobalFooterProps) {
   const { lang, t } = useI18n();
   const isAr = lang === 'ar';
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
@@ -31,6 +34,8 @@ export function GlobalFooter({ onOpenQr }: GlobalFooterProps) {
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+            {updateState && <PWAUpdateCheckButton updateState={updateState} variant="footer" />}
+
             {onOpenQr && (
               <button
                 type="button"

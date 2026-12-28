@@ -91,7 +91,10 @@ async function parseJsonResponse<T>(res: Response, fallbackError: string): Promi
     try {
       const raw = (await res.text()).trim();
       const lower = raw.toLowerCase();
-      if (lower.startsWith('<!doctype html') || lower.startsWith('<html')) {
+      if (lower.startsWith('<?php') || raw.includes('declare(strict_types=1)') || raw.includes('API REST PDO')) {
+        detail =
+          'Le serveur web renvoie le script PHP source en texte brut (interpréteur PHP inactif). Utilisation des données locales.';
+      } else if (lower.startsWith('<!doctype html') || lower.startsWith('<html')) {
         detail =
           'L’API PHP (/api/index.php) a renvoyé une page HTML (normal dans l’aperçu sans PHP ; sur Plesk, vérifiez que /httpdocs/api/index.php et .htaccess sont déployés).';
       } else if (raw) {

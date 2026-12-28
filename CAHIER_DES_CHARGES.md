@@ -1,16 +1,31 @@
-# Cahier des Charges & Spécifications Techniques — Version 4.2 (Stable)
+# Cahier des Charges & Spécifications Techniques — Version 4.2.1 (Stable)
 
 **Application Web (PWA) :** **Geo-Cimetière** (`جيو مقبرة`)  
 **Domaine de production :** `https://geocimetiere.org` (URL temporaire Icosnet : `https://197.140.11.9/~geocimet/`)  
-**Version stable de référence :** **`v4.2.0-stable`** — *25 décembre 2026*  
+**Version stable de référence :** **`v4.2.1-stable`** — *28 décembre 2026*  
 **Périmètre actif :** **Cimetière d'Aïn El Beïda** (Oran, Algérie — ~130 ha, **126 carrés officiels A / B / C** : Partie A 51, Partie B 35, Partie C 40, **4 parkings P1–P4**) · **7 autres cimetières d'Oran** référencés en mode *« Bientôt disponible / قريباً »*  
 **Conformité légale :** Loi algérienne n° 18-07 relative à la protection des données à caractère personnel  
-**Architecture :** SPA React 19 + Vite 8 + PWA (Workbox) + **API REST PHP 7.4.33+ / 8.x (PDO)** + **MySQL / MariaDB (`geocimet_db`)** *(sans Node.js ni Supabase)*
+**Architecture :** SPA React 19 + Vite 8 + PWA (Workbox, `registerType: 'prompt'`) + **API REST PHP 7.4.33+ / 8.x (PDO)** + **MySQL / MariaDB (`geocimet_db`)** *(sans Node.js ni Supabase en production)*  
+**Règle de maintenance :** Ce cahier des charges (`CAHIER_DES_CHARGES.md` et sa copie synchronisée `public/CAHIER_DES_CHARGES.md`) est **mis à jour après chaque modification**.
 
 ---
 
 ## Journal des Modifications (Changelog)
 
+- **Version 4.2.1-stable (28 décembre 2026) — Fluidité mobile, résilience aperçu/hors-ligne & notifications de mise à jour PWA** :
+  - **Affinage CSS & animations tactiles mobiles (vue d'exploration)** :
+    - `src/index.css` : animations GPU (`animate-sheet-slide-up`, `animate-panel-enter`, `animate-banner-in`), classes `.touch-manipulation` et `.momentum-scroll`, respect strict de `prefers-reduced-motion`.
+    - `src/components/PublicExplorer.tsx` : barre de bascule Liste/Carte *sticky* avec `backdrop-blur-md`, transitions fluides entre panneaux, volets mobiles (*bottom sheets*) coulissants avec poignée de préhension et défilement inertiel, retours tactiles (`active:scale-*`) sur les filtres, secteurs, carrés correspondants et cartes défunts (avec micro-animation du chevron).
+    - `src/components/CemeteryMap.tsx`, `src/components/DeceasedDetailCard.tsx` et `src/components/QuickContributePanel.tsx` : entrées animées des bannières/HUD de guidage avec flou d'arrière-plan et retours tactiles sur les boutons d'action.
+  - **Correction des erreurs non-JSON dans l'aperçu sans PHP & secours hors-ligne enrichi** :
+    - `src/devApiPlugin.ts` *(dev/preview uniquement, exclu du build `dist/`)* : middleware Vite interceptant `/api/index.php`, `/api/diagnostic.php`, `/api/upload.php` et `/api/healthcheck.php` pour servir du JSON conforme à partir de `/data/*.json` (évite le renvoi du script PHP brut).
+    - `src/lib/phpApi.ts` : détection explicite des réponses PHP brutes (`<?php`, `declare(strict_types=1)`) avec message compréhensible.
+    - `src/data/initialTombes.ts` & `src/App.tsx` : intégration des 3 sépultures authentiques (`A24`, `B24`, `B26`) au pool de recherche hors-ligne de secours.
+  - **Vérification & notification des mises à jour PWA** :
+    - `public/version.json` : métadonnées de version (`version`, `buildTime`, `name`, `channel`), exclu du cache Workbox (`navigateFallbackDenylist` et hors `includeAssets`).
+    - `vite.config.ts` : passage de `registerType` à **`'prompt'`** pour laisser l'utilisateur valider la mise à jour depuis la notification.
+    - `src/hooks/useAppUpdate.ts` : suivi de la version installée (`geocimetiere_installed_build`) et de la version différée (`geocimetiere_dismissed_update_build`), vérification croisée Service Worker + `/version.json?_t=...` (`cache: 'no-store'`) au démarrage, au retour en ligne (`online`), au retour au premier plan (`visibilitychange`), toutes les 45 min, et à la demande.
+    - `src/components/PWAUpdateNotification.tsx`, `src/components/TopBar.tsx`, `src/components/GlobalFooter.tsx`, `src/lib/i18n.tsx` & `src/App.tsx` : notification bilingue FR/AR positionnée au-dessus de la barre de navigation mobile (*« Mettre à jour maintenant »* / *« Plus tard »*), toast *« Votre application est à jour »*, et bouton *« Vérifier les mises à jour »* accessible dans l'en-tête et le pied de page.
 - **Version 4.2.0-stable (25 décembre 2026) — Plan officiel A/B/C (126 carrés), UX seniors mobile & audit QA complet** :
   - **Plan officiel A / B / C (126 carrés) & 4 parkings (`P1`–`P4`)** : reconstruction de `cemeteryZones.ts` (Partie A : 51, Partie B : 35, Partie C : 40), filtres par partie, nettoyage des 5 fiches démo hors périmètre et réattribution des 3 tombes authentiques (`A24`, `B24`, `B26`).
   - **Guidage piéton enrichi** : sélecteur de point de départ (`Ma position GPS`, `P1`–`P4`, `Entrée`, `Pt 50`, `Est`) avec aperçu de trajet sans GPS, distance + durée de marche estimée + cap cardinal bilingue, bandeaux d'approche (`≤ 18 m`) et d'arrivée (`≤ 8 m`), indicateur couleur de précision GPS + astuce signal faible, résumé 3 étapes repliable et bouton *« Voir tout le trajet »*.
@@ -36,9 +51,9 @@
 
 | Couche | Technologie | Rôle |
 | --- | --- | --- |
-| **Frontend SPA / PWA** | React 19, TypeScript, Vite 8, Tailwind CSS 4 | Interface bilingue FR/AR (LTR/RTL) optimisée seniors (`A+`), recherche phonétique & vocale, administration |
+| **Frontend SPA / PWA** | React 19, TypeScript, Vite 8, Tailwind CSS 4 | Interface bilingue FR/AR (LTR/RTL) optimisée seniors (`A+`), animations mobiles GPU, recherche phonétique & vocale, administration |
 | **Cartographie** | Leaflet 1.9 + OpenStreetMap (`CacheFirst`) | Carte interactive, **126 carrés A/B/C**, **4 parkings P1–P4**, allées praticables/fermées, guidage piéton GPS |
-| **Hors-ligne & Cache** | `vite-plugin-pwa` (Workbox) | Cache des assets, tuiles OSM, API publique **sans en-tête `Authorization`** (`NetworkFirst`), file de contributions `localStorage` |
+| **Hors-ligne & Mises à jour** | `vite-plugin-pwa` (Workbox, `registerType: 'prompt'`) | Cache des assets, tuiles OSM, API publique **sans `Authorization`** (`NetworkFirst`), file `localStorage`, fiches de secours initiales & vérification automatique via `/version.json` |
 | **Médias & Partage** | MP4 H.264 (`/demo-guide.mp4`), Flyer A4 (`/flyer-fr-ar.*`), `qrcode`, WhatsApp `wa.me`, Canvas HTML5 | Démonstration réelle (38 s), flyer imprimable FR/AR, partage WhatsApp enrichi, QR code, affiche PNG HD, carte HTML autonome, CSV |
 | **API Backend** | PHP **7.4.33+** (compatible PHP 8.x) + PDO | API REST JSON sans framework, requêtes préparées, rate limit (`REMOTE_ADDR`), honeypot, validation dates/GPS/photo/longueurs UTF-8 |
 | **Base de données** | MySQL / MariaDB (`utf8mb4_unicode_ci`) | Base `geocimet_db` — 10 tables relationnelles (`mysql_schema.sql` + `mysql_upgrade_schema.sql` + `mysql_migrate_abc_zones.sql`) |
@@ -68,7 +83,8 @@
 ├── .htaccess                  ← Réécriture SPA (excluant /api/ et /uploads/), MIME, sécurité, blocage /assets/aistudio/
 ├── index.html                 ← Point d'entrée SPA (canonical https://geocimetiere.org/)
 ├── manifest.webmanifest       ← Manifeste PWA (« Geo-Cimetière — جيو مقبرة »)
-├── sw.js & workbox-*.js       ← Service Worker (Workbox — exclut vidéo, flyers, cahier des charges, healthcheck & API admin)
+├── version.json               ← Métadonnées de version pour détection des mises à jour PWA (hors precache)
+├── sw.js & workbox-*.js       ← Service Worker (Workbox — mode prompt ; exclut vidéo, flyers, version.json, cahier des charges, healthcheck & API admin)
 ├── demo-guide.mp4             ← Vidéo de démonstration réelle (1280×720, 38 s)
 ├── flyer-fr-ar.{html,png,pdf} ← Flyer promotionnel A4 bilingue FR/AR imprimable
 ├── CAHIER_DES_CHARGES.md      ← Présent document téléchargeable depuis l'administration
@@ -133,7 +149,7 @@ Les **10 tables InnoDB** en `utf8mb4_unicode_ci` (`SET time_zone = '+00:00'`) :
 
 ---
 
-## 4. Exigences Fonctionnelles (REQ-01 à REQ-29)
+## 4. Exigences Fonctionnelles (REQ-01 à REQ-32)
 
 ### Module 1 : Recherche, Accessibilité Seniors, Famille et Médias (REQ-01 à REQ-08)
 - **REQ-01** : Interface bilingue `FR ↔ العربية` (LTR/RTL) sous la marque **Geo-Cimetière / جيو مقبرة**, clavier virtuel arabe intégré et mode texte agrandi **`A+`** persistant.
@@ -172,6 +188,11 @@ Les **10 tables InnoDB** en `utf8mb4_unicode_ci` (`SET time_zone = '+00:00'`) :
 - **REQ-26** : **Journal d'audit (`admin_audit_logs`)** traçant les actions de modération et demandes Loi n° 18-07.
 - **REQ-27** : **Diagnostic complet (`/api/diagnostic.php` + `/api/healthcheck.php` temporaire)** vérifiant PHP 7.4+/extensions, PDO, `utf8mb4`, les 10 tables, toutes les colonnes attendues, `/uploads/` et cycle CRUD transactionnel `ROLLBACK`.
 
+### Module 5 : Fluidité Mobile, Mises à Jour PWA & Aperçu Local (REQ-30 à REQ-32)
+- **REQ-30** : **Fluidité & animations tactiles mobiles** : transitions GPU (`animate-sheet-slide-up`, `animate-panel-enter`, `animate-banner-in`), `.touch-manipulation`, `.momentum-scroll`, barre Liste/Carte *sticky* floutée, volets coulissants avec poignée de préhension et respect de `prefers-reduced-motion`.
+- **REQ-31** : **Notification & vérification des mises à jour PWA** : contrôle croisé Service Worker (`registerType: 'prompt'`) et `/version.json` (`no-store`) au démarrage, retour en ligne, retour au premier plan, toutes les 45 min et en mode manuel (*TopBar* + *GlobalFooter*), bannière bilingue FR/AR *« Mettre à jour maintenant »* / *« Plus tard »*.
+- **REQ-32** : **Résilience aperçu sans PHP & secours hors-ligne** : middleware dev/preview `src/devApiPlugin.ts` servant les données JSON locales sur `/api/*` (jamais embarqué dans `dist/`), détection des réponses PHP brutes dans `phpApi.ts`, et intégration des 3 fiches authentiques (`initialTombes.ts`) au secours hors-ligne.
+
 ---
 
 ## 5. Procédure de Déploiement & Mise à Niveau Plesk Icosnet
@@ -189,12 +210,12 @@ Les **10 tables InnoDB** en `utf8mb4_unicode_ci` (`SET time_zone = '+00:00'`) :
 
 ---
 
-## 6. Critères d'Acceptation (AC-01 à AC-24)
+## 6. Critères d'Acceptation (AC-01 à AC-26)
 
 | ID | Critère de Validation | Statut |
 | :--- | :--- | :---: |
 | **AC-01 à AC-13** | Recherche phonétique FR/AR plafonnée à 1000 fiches, conjoint, corbeille 30j, stabilité Leaflet, RTL/LTR, clavier arabe, obstacles allées, calibration GPS, bilinguisme, file hors-ligne, boussole. | Validé |
-| **AC-14** | Build Vite 100 % statique dans `dist/` sans Node.js ni Supabase, Workbox excluant les médias lourds et les requêtes admin `Authorization`. | Validé |
+| **AC-14** | Build Vite 100 % statique dans `dist/` sans Node.js ni Supabase, Workbox excluant les médias lourds, `/version.json` et les requêtes admin `Authorization`. | Validé |
 | **AC-15** | API REST PDO (`public/api/*.php`) 100 % compatible **PHP 7.4.33** et **PHP 8.x**. | Validé |
 | **AC-16** | Diagnostic `/api/diagnostic.php` + `/api/healthcheck.php` temporaire (PDO, `utf8mb4`, 10 tables, colonnes, CRUD `ROLLBACK`). | Validé |
 | **AC-17** | Anti-spam (`REMOTE_ADDR` rate limit + honeypot), blocage `id`/horodatage public, validation GPS/dates/photo/longueurs UTF-8 et protection compte propriétaire. | Validé |
@@ -203,6 +224,8 @@ Les **10 tables InnoDB** en `utf8mb4_unicode_ci` (`SET time_zone = '+00:00'`) :
 | **AC-22** | Guidage piéton enrichi (origine GPS/P1–P4, estimation marche, alertes approche/arrivée, précision GPS). | Validé |
 | **AC-23** | Accessibilité seniors mobile (`A+` persistant, champs `16px`, boutons ≥ 48 px, recherche vocale, 5 recherches récentes, partage WhatsApp enrichi). | Validé |
 | **AC-24** | Saisie en série dans le même carré, sépultures de la même famille et vérification anti-double-clic + dates cohérentes sur tous les formulaires. | Validé |
+| **AC-25** | Animations mobiles fluides (`animate-sheet-slide-up`, `animate-panel-enter`, `animate-banner-in`, `momentum-scroll`, `touch-manipulation`) respectant `prefers-reduced-motion`. | Validé |
+| **AC-26** | Notification & vérification manuelle/automatique des mises à jour PWA (`registerType: 'prompt'` + `/version.json`), relais JSON dev/preview (`devApiPlugin.ts`) et détection des scripts PHP bruts. | Validé |
 
 ---
-*Fin du Cahier des Charges v4.2.0-stable — Geo-Cimetière (`https://geocimetiere.org`)*
+*Fin du Cahier des Charges v4.2.1-stable — Geo-Cimetière (`https://geocimetiere.org`)*

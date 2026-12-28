@@ -305,7 +305,30 @@ const FR_TRANSLATIONS = {
   pwaUpdateDismissBtn: 'Plus tard',
   pwaCheckUpdateBtn: 'Vérifier les mises à jour',
   pwaCheckingUpdate: 'Vérification en cours…',
-  pwaAppUpToDate: 'Votre application est à jour (v4.2.1)',
+  pwaAppUpToDate: 'Votre application est à jour (v4.3.0)',
+
+  // Voice Pedestrian Guidance (FR/AR)
+  voiceGuidanceEnableBtn: 'Activer le guidage vocal',
+  voiceGuidanceMuteBtn: 'Couper le guidage vocal',
+  voiceGuidanceRepeatBtn: 'Répéter',
+
+  // Quick Photo-First Capture + Auto GPS
+  quickPhotoSectionTitle: '0. Photo de la stèle (GPS automatique)',
+  quickPhotoBtn: 'Prendre une photo de la stèle (GPS auto)',
+  quickPhotoProcessing: 'Optimisation de la photo…',
+  quickPhotoHint:
+    'La photo est compressée localement et lance automatiquement la détection GPS du carré et du secteur.',
+  quickPhotoPreviewAlt: 'Aperçu de la photo de la stèle',
+  quickPhotoReady: 'Photo prête à l’envoi',
+  quickPhotoGpsAuto: 'Détection GPS automatique en cours…',
+  quickPhotoRetake: 'Reprendre',
+  quickPhotoRemove: 'Retirer',
+  quickPhotoError: 'Impossible de charger la photo sélectionnée.',
+
+  // Server-Side SQL Pagination
+  serverPaginationHint: 'Recherche SQL paginée — fiches affichées :',
+  loadMoreResults: 'Afficher plus de résultats',
+  loadingMoreResults: 'Chargement…',
 } as const;
 
 type TranslationKeys = keyof typeof FR_TRANSLATIONS;
@@ -609,7 +632,30 @@ const AR_TRANSLATIONS: Record<TranslationKeys, string> = {
   pwaUpdateDismissBtn: 'لاحقاً',
   pwaCheckUpdateBtn: 'التحقق من التحديثات',
   pwaCheckingUpdate: 'جارٍ التحقق…',
-  pwaAppUpToDate: 'تطبيقك مُحدّث إلى آخر إصدار (v4.2.1)',
+  pwaAppUpToDate: 'تطبيقك مُحدّث إلى آخر إصدار (v4.3.0)',
+
+  // Voice Pedestrian Guidance (FR/AR)
+  voiceGuidanceEnableBtn: 'تفعيل التوجيه الصوتي',
+  voiceGuidanceMuteBtn: 'كتم التوجيه الصوتي',
+  voiceGuidanceRepeatBtn: 'إعادة',
+
+  // Quick Photo-First Capture + Auto GPS
+  quickPhotoSectionTitle: '0. صورة الشاهد (GPS تلقائي)',
+  quickPhotoBtn: 'تصوير الشاهد (GPS تلقائي)',
+  quickPhotoProcessing: 'جارٍ تحسين الصورة…',
+  quickPhotoHint:
+    'تُضغط الصورة محليًا وتُفعّل تلقائيًا تحديد المربع والقطاع عبر GPS.',
+  quickPhotoPreviewAlt: 'معاينة صورة الشاهد',
+  quickPhotoReady: 'الصورة جاهزة للإرسال',
+  quickPhotoGpsAuto: 'جارٍ تحديد الموقع عبر GPS تلقائيًا…',
+  quickPhotoRetake: 'إعادة التصوير',
+  quickPhotoRemove: 'حذف',
+  quickPhotoError: 'تعذر تحميل الصورة المختارة.',
+
+  // Server-Side SQL Pagination
+  serverPaginationHint: 'بحث SQL مُقسّم إلى صفحات — المعروض:',
+  loadMoreResults: 'عرض المزيد من النتائج',
+  loadingMoreResults: 'جارٍ التحميل…',
 };
 
 export function translateLocationLabel(value: string, lang: AppLanguage): string {

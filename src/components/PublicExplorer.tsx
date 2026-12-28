@@ -77,6 +77,9 @@ interface PublicExplorerProps {
   matchingZones: MatchingZone[];
   searchTotalMatches?: number;
   searchTruncated?: boolean;
+  searchHasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => Promise<void> | void;
   hasSearched: boolean;
   loading: boolean;
   error: string | null;
@@ -100,6 +103,9 @@ export function PublicExplorer({
   matchingZones,
   searchTotalMatches = 0,
   searchTruncated = false,
+  searchHasMore = false,
+  loadingMore = false,
+  onLoadMore,
   hasSearched,
   loading,
   error,
@@ -1741,14 +1747,12 @@ export function PublicExplorer({
                       </section>
                     )}
 
-                    {searchTruncated && (
-                      <div className="p-3 rounded-xl bg-[#FEF3C7]/60 border border-[#D97706]/35 text-xs text-[#92400E] leading-relaxed">
-                        {t('truncatedResultsNote')}{' '}
-                        {searchTotalMatches > tombes.length && (
-                          <strong className="tabular-nums">
-                            ({tombes.length} / {searchTotalMatches})
-                          </strong>
-                        )}
+                    {(searchTruncated || searchHasMore) && searchTotalMatches > tombes.length && (
+                      <div className="p-3 rounded-xl bg-[#ECFDF5]/80 border border-[#14532D]/25 text-xs text-[#14532D] leading-relaxed flex items-center justify-between gap-2">
+                        <span>{t('serverPaginationHint')}</span>
+                        <strong className="tabular-nums shrink-0">
+                          {tombes.length} / {searchTotalMatches}
+                        </strong>
                       </div>
                     )}
 
@@ -1891,6 +1895,23 @@ export function PublicExplorer({
                         );
                       })}
                     </ul>
+
+                    {searchHasMore && onLoadMore && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void onLoadMore();
+                        }}
+                        disabled={loadingMore}
+                        className="w-full min-h-[48px] px-4 py-3 bg-white hover:bg-[#F7F6F2] border-2 border-[#14532D]/35 text-[#14532D] text-sm font-semibold rounded-xl transition-all duration-150 active:scale-[0.98] touch-manipulation disabled:opacity-60 disabled:cursor-wait cursor-pointer flex items-center justify-center gap-2 tabular-nums"
+                      >
+                        <span>
+                          {loadingMore
+                            ? t('loadingMoreResults')
+                            : `${t('loadMoreResults')} (${tombes.length} / ${searchTotalMatches})`}
+                        </span>
+                      </button>
+                    )}
                   </>
                 )}
               </div>

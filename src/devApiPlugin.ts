@@ -1,4 +1,5 @@
 import type { Plugin } from 'vite';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
@@ -8,6 +9,7 @@ const LANDMARKS_FILE = path.join(DATA_DIR, 'landmarks.json');
 const MESSAGES_FILE = path.join(DATA_DIR, 'messages.json');
 const TRASH_FILE = path.join(DATA_DIR, 'tombes_corbeille.json');
 const UPLOADS_DIR = path.resolve(process.cwd(), 'public', 'uploads');
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 function readJsonFile<T>(filePath: string, fallback: T): T {
   try {
@@ -203,6 +205,7 @@ function handleApiRequest(
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  res.setHeader('Access-Control-Expose-Headers', 'X-Total-Count, X-Limit, X-Offset');
 
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
@@ -279,13 +282,91 @@ function handleApiRequest(
     });
   }
 
-  // 3. Upload action
+  // 3. Upload action (parses multipart image upload safely into public/uploads)
   if (action === 'upload') {
-    return sendJson(200, {
-      success: true,
-      url: '/uploads/sample-photo.jpg',
-      filename: 'sample-photo.jpg',
+    if (req.method !== 'POST') {
+      return sendJson(405, { error: 'Méthode non autorisée. Utilisez POST.' });
+    }
+    const contentType = String(req.headers['content-type'] ?? '');
+    const boundaryMatch = contentType.match(/boundary=(?:"([^"]+)"|([^;\s]+))/i);
+    if (!boundaryMatch) {
+      return sendJson(400, { error: 'Requête multipart/form-data invalide.' });
+    }
+    const boundary = `--${boundaryMatch[1] || boundaryMatch[2]}`;
+    const chunks: Buffer[] = [];
+    let totalBytes = 0;
+    let aborted = false;
+
+    req.on('data', (chunk: Buffer) => {
+      totalBytes += chunk.length;
+      if (totalBytes > MAX_UPLOAD_BYTES + 128 * 1024) {
+        aborted = true;
+        sendJson(413, { error: 'Taille d’image invalide (maximum 5 Mo).' });
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
     });
+    req.on('end', () => {
+      if (aborted) return;
+      try {
+        const bodyBuf = Buffer.concat(chunks);
+        const boundaryBuf = Buffer.from(boundary);
+        const headerSep = Buffer.from('\r\n\r\n');
+        let start = bodyBuf.indexOf(boundaryBuf);
+        while (start !== -1) {
+          const partStart = start + boundaryBuf.length;
+          if (bodyBuf.slice(partStart, partStart + 2).toString() === '--') break;
+          const nextBoundary = bodyBuf.indexOf(boundaryBuf, partStart);
+          if (nextBoundary === -1) break;
+          const part = bodyBuf.slice(partStart, nextBoundary);
+          const sepIdx = part.indexOf(headerSep);
+          if (sepIdx !== -1) {
+            const rawHeaders = part.slice(0, sepIdx).toString('utf-8');
+            if (/name="(?:image|file)"/i.test(rawHeaders) && /filename="/i.test(rawHeaders)) {
+              const mimeMatch = rawHeaders.match(/Content-Type:\s*([^\r\n;]+)/i);
+              const mime = mimeMatch ? mimeMatch[1].trim().toLowerCase() : 'image/jpeg';
+              const allowedMimes: Record<string, string> = {
+                'image/jpeg': 'jpg',
+                'image/jpg': 'jpg',
+                'image/png': 'png',
+                'image/webp': 'webp',
+              };
+              const ext = allowedMimes[mime];
+              if (!ext) {
+                return sendJson(415, { error: 'Format non autorisé. Utilisez JPG, PNG ou WebP.' });
+              }
+              let fileData = part.slice(sepIdx + 4);
+              if (fileData.length >= 2 && fileData[fileData.length - 2] === 13 && fileData[fileData.length - 1] === 10) {
+                fileData = fileData.slice(0, -2);
+              }
+              if (fileData.length === 0 || fileData.length > MAX_UPLOAD_BYTES) {
+                return sendJson(413, { error: 'Taille d’image invalide (maximum 5 Mo).' });
+              }
+              fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+              const filename = `${crypto.randomUUID()}.${ext}`;
+              const destPath = path.resolve(UPLOADS_DIR, filename);
+              if (!destPath.startsWith(UPLOADS_DIR + path.sep)) {
+                return sendJson(400, { error: 'Chemin de fichier invalide.' });
+              }
+              fs.writeFileSync(destPath, fileData);
+              return sendJson(201, {
+                success: true,
+                url: `/uploads/${filename}`,
+                filename,
+                mime: mime === 'image/jpg' ? 'image/jpeg' : mime,
+                size: fileData.length,
+              });
+            }
+          }
+          start = nextBoundary;
+        }
+        return sendJson(400, { error: 'Aucun fichier image reçu.' });
+      } catch (err) {
+        return sendJson(500, { error: String(err) });
+      }
+    });
+    return;
   }
 
   // 4. Tables
@@ -294,30 +375,115 @@ function handleApiRequest(
     const tombes = readJsonFile<RawTombeItem[]>(TOMBES_FILE, []);
 
     if (req.method === 'GET') {
+      const hasAuthHeader = Boolean(req.headers.authorization && /^Bearer\s+\S+/i.test(String(req.headers.authorization)));
       let result = tombes.map(normalizeTombeForOutput);
+
+      const parseVariants = (primary?: string, extraCsv?: string): string[] => {
+        const list: string[] = [];
+        if (primary && primary.trim()) list.push(primary.trim());
+        if (extraCsv && extraCsv.trim()) {
+          for (const part of extraCsv.split(',')) {
+            const clean = part.trim();
+            if (clean) list.push(clean);
+          }
+        }
+        return Array.from(new Set(list.map((s) => s.toLowerCase()))).slice(0, 8);
+      };
+
+      const compactTerm = (v: string) => v.toLowerCase().replace(/[\s\-_']+/g, '');
 
       if (query.id) {
         result = result.filter((t) => t.id === query.id);
-        return sendJson(200, result);
-      }
-
-      if (query.statut && query.statut !== 'all') {
-        result = result.filter((t) => t.statut === query.statut);
       } else {
-        result = result.filter((t) => t.statut !== 'corbeille');
+        if (query.statut && query.statut !== 'all') {
+          result = result.filter((t) => t.statut === query.statut);
+        } else if (!hasAuthHeader) {
+          result = result.filter((t) => t.statut !== 'en_attente' && t.statut !== 'corbeille');
+        } else {
+          result = result.filter((t) => t.statut !== 'corbeille');
+        }
+
+        if (query.cimetiere_id) {
+          result = result.filter((t) => t.cimetiere_id === query.cimetiere_id);
+        }
+
+        const nomTerms = parseVariants(query.nom, query.nom_variants);
+        if (nomTerms.length > 0) {
+          result = result.filter((t) => {
+            const fields = [t.nom, t.nom_fr, t.nom_ar, t.nom_conjoint, t.nom_conjoint_fr, t.nom_conjoint_ar]
+              .filter((f): f is string => Boolean(f))
+              .map((f) => f.toLowerCase());
+            return nomTerms.some((term) => {
+              const cmp = compactTerm(term);
+              return fields.some((f) => f.includes(term) || compactTerm(f).includes(cmp));
+            });
+          });
+        }
+
+        const prenomTerms = parseVariants(query.prenom, query.prenom_variants);
+        if (prenomTerms.length > 0) {
+          result = result.filter((t) => {
+            const fields = [t.prenom, t.prenom_fr, t.prenom_ar]
+              .filter((f): f is string => Boolean(f))
+              .map((f) => f.toLowerCase());
+            return prenomTerms.some((term) => {
+              const cmp = compactTerm(term);
+              return fields.some((f) => f.includes(term) || compactTerm(f).includes(cmp));
+            });
+          });
+        }
+
+        if (query.carre && query.carre !== 'all') {
+          const cleanCarre = query.carre.replace(/^(?:ilike|eq)\./i, '').replace(/\*/g, '').toLowerCase();
+          result = result.filter((t) => t.carre.toLowerCase().includes(cleanCarre));
+        }
+
+        if (query.region && query.region !== 'all') {
+          const cleanRegion = query.region.toLowerCase();
+          result = result.filter((t) => (t.region_carre ?? '').toLowerCase().includes(cleanRegion));
+        }
+
+        if (query.annee && query.annee !== 'all' && /^\d{4}$/.test(query.annee.trim())) {
+          const targetYear = parseInt(query.annee.trim(), 10);
+          result = result.filter((t) => {
+            const rawDate = String(t.date_deces ?? '').trim();
+            const ym = rawDate.match(/^(\d{4})/);
+            if (!ym) return false;
+            const y = parseInt(ym[1], 10);
+            return y >= targetYear - 2 && y <= targetYear + 2;
+          });
+        }
+
+        const qTerm = (query.q ?? query.search ?? '').trim().toLowerCase();
+        if (qTerm) {
+          result = result.filter((t) =>
+            [t.nom, t.prenom, t.nom_conjoint, t.nom_fr, t.nom_ar, t.prenom_fr, t.prenom_ar, t.carre, t.notes]
+              .filter((f): f is string => Boolean(f))
+              .some((f) => f.toLowerCase().includes(qTerm)),
+          );
+        }
       }
 
-      if (query.cimetiere_id) {
-        result = result.filter((t) => t.cimetiere_id === query.cimetiere_id);
-      }
+      // Sort order
+      const orderParam = (query.order ?? 'date_ajout.desc').trim();
+      const [orderCol, orderDirRaw] = orderParam.split('.');
+      const orderDir = (orderDirRaw ?? query.dir ?? 'desc').toLowerCase() === 'asc' ? 1 : -1;
+      result.sort((a, b) => {
+        const av = String((a as Record<string, unknown>)[orderCol] ?? '');
+        const bv = String((b as Record<string, unknown>)[orderCol] ?? '');
+        return av.localeCompare(bv) * orderDir;
+      });
 
-      if (query.carre && query.carre !== 'all') {
-        result = result.filter((t) => t.carre.toLowerCase().includes(query.carre.toLowerCase()));
-      }
-
-      const limit = query.limit ? parseInt(query.limit, 10) : 1000;
-      const offset = query.offset ? parseInt(query.offset, 10) : 0;
+      const totalCount = result.length;
+      const limitRaw = query.limit ? parseInt(query.limit, 10) : 500;
+      const limit = Number.isFinite(limitRaw) ? Math.max(1, Math.min(1000, limitRaw)) : 500;
+      const offsetRaw = query.offset ? parseInt(query.offset, 10) : 0;
+      const offset = Number.isFinite(offsetRaw) ? Math.max(0, offsetRaw) : 0;
       const sliced = result.slice(offset, offset + limit);
+
+      res.setHeader('X-Total-Count', String(totalCount));
+      res.setHeader('X-Limit', String(limit));
+      res.setHeader('X-Offset', String(offset));
       return sendJson(200, sliced);
     }
 

@@ -25,6 +25,7 @@ import {
   fetchCemeteries,
   fetchLandmarksAndAlleys,
   fetchPublicTombes,
+  fetchPublicTombesPaginated,
 } from './lib/phpApi.ts';
 import type {
   CemeteryAlley,
@@ -130,6 +131,8 @@ export default function App() {
   const [matchingZones, setMatchingZones] = useState<MatchingZone[]>([]);
   const [searchTotalMatches, setSearchTotalMatches] = useState(0);
   const [searchTruncated, setSearchTruncated] = useState(false);
+  const [searchHasMore, setSearchHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -196,12 +199,17 @@ export default function App() {
     setNotice(null);
   }, []);
 
+  const SEARCH_PAGE_SIZE = 30;
+
   // Privacy-first search: requires at least 2 characters of surname
   const searchTombes = useCallback(async (params: SearchTombesParams) => {
     const nom = params.nom.trim();
     if (nom.length < 2) {
       setTombes([]);
       setMatchingZones([]);
+      setSearchTotalMatches(0);
+      setSearchTruncated(false);
+      setSearchHasMore(false);
       setHasSearched(false);
       lastSearchRef.current = null;
       return;
@@ -209,23 +217,27 @@ export default function App() {
 
     lastSearchRef.current = params;
     setLoading(true);
+    setLoadingMore(false);
     setError(null);
     setHasSearched(true);
 
     try {
-      const allMatches = await fetchPublicTombes({
-        nom,
-        prenom: params.prenom?.trim(),
-        carre: params.carre && params.carre !== 'all' ? params.carre : undefined,
-        region: params.region && params.region !== 'all' ? params.region : undefined,
-        annee: params.annee && params.annee !== 'all' ? params.annee : undefined,
-      });
-      const rows = allMatches.slice(0, 1000);
-      setTombes(rows);
-      setMatchingZones(computeMatchingZones(rows));
-      setSearchTotalMatches(allMatches.length);
-      setSearchTruncated(allMatches.length > 1000);
-      mergeIntoDeviceCache(rows);
+      const page = await fetchPublicTombesPaginated(
+        {
+          nom,
+          prenom: params.prenom?.trim(),
+          carre: params.carre && params.carre !== 'all' ? params.carre : undefined,
+          region: params.region && params.region !== 'all' ? params.region : undefined,
+          annee: params.annee && params.annee !== 'all' ? params.annee : undefined,
+        },
+        { limit: SEARCH_PAGE_SIZE, offset: 0 },
+      );
+      setTombes(page.items);
+      setMatchingZones(computeMatchingZones(page.items));
+      setSearchTotalMatches(page.total);
+      setSearchHasMore(page.hasMore);
+      setSearchTruncated(page.hasMore);
+      mergeIntoDeviceCache(page.items);
     } catch (err: unknown) {
       const reason = err instanceof Error ? err.message.trim() : '';
       // Offline PWA fallback: search phonetically across device cache + saved proches (OR nom / nom_conjoint)
@@ -248,11 +260,12 @@ export default function App() {
           cachedAll.push(res.matchedViaSpouse ? { ...item, matchedViaSpouse: true } : { ...item, matchedViaSpouse: false });
         }
       }
-      const cached = cachedAll.slice(0, 1000);
+      const cached = cachedAll.slice(0, SEARCH_PAGE_SIZE);
       setTombes(cached);
       setMatchingZones(computeMatchingZones(cached));
       setSearchTotalMatches(cachedAll.length);
-      setSearchTruncated(cachedAll.length > 1000);
+      setSearchHasMore(cachedAll.length > cached.length);
+      setSearchTruncated(cachedAll.length > cached.length);
       if (!navigator.onLine) {
         setError(null);
       } else {
@@ -271,6 +284,73 @@ export default function App() {
     }
   }, [lang]);
 
+  const loadMoreTombes = useCallback(async () => {
+    const params = lastSearchRef.current;
+    if (!params || loading || loadingMore || !searchHasMore) return;
+    const nom = params.nom.trim();
+    if (nom.length < 2) return;
+
+    const currentOffset = tombes.length;
+    setLoadingMore(true);
+    try {
+      const page = await fetchPublicTombesPaginated(
+        {
+          nom,
+          prenom: params.prenom?.trim(),
+          carre: params.carre && params.carre !== 'all' ? params.carre : undefined,
+          region: params.region && params.region !== 'all' ? params.region : undefined,
+          annee: params.annee && params.annee !== 'all' ? params.annee : undefined,
+        },
+        { limit: SEARCH_PAGE_SIZE, offset: currentOffset },
+      );
+      setTombes((prev) => {
+        const seen = new Set(prev.map((t) => t.id));
+        const merged = [...prev];
+        for (const item of page.items) {
+          if (!seen.has(item.id)) {
+            seen.add(item.id);
+            merged.push(item);
+          }
+        }
+        setMatchingZones(computeMatchingZones(merged));
+        return merged;
+      });
+      setSearchTotalMatches(page.total);
+      setSearchHasMore(page.hasMore);
+      setSearchTruncated(page.hasMore);
+      mergeIntoDeviceCache(page.items);
+    } catch {
+      // Offline fallback: reveal next chunk from local cache
+      const offlinePoolMap = new Map<string, Tombe>();
+      INITIAL_KNOWN_TOMBES.forEach((item) => offlinePoolMap.set(item.id, item));
+      readSavedProches().forEach((item) => offlinePoolMap.set(item.id, item));
+      readDeviceCache().forEach((item) => offlinePoolMap.set(item.id, item));
+
+      const cachedAll: Tombe[] = [];
+      for (const item of offlinePoolMap.values()) {
+        const res = evaluateTombeSearchMatch(item, {
+          nom,
+          prenom: params.prenom,
+          carre: params.carre,
+          region: params.region,
+          annee: params.annee,
+          includePending: true,
+        });
+        if (res.matched) {
+          cachedAll.push(res.matchedViaSpouse ? { ...item, matchedViaSpouse: true } : { ...item, matchedViaSpouse: false });
+        }
+      }
+      const nextSlice = cachedAll.slice(0, currentOffset + SEARCH_PAGE_SIZE);
+      setTombes(nextSlice);
+      setMatchingZones(computeMatchingZones(nextSlice));
+      setSearchTotalMatches(cachedAll.length);
+      setSearchHasMore(cachedAll.length > nextSlice.length);
+      setSearchTruncated(cachedAll.length > nextSlice.length);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [loading, loadingMore, searchHasMore, tombes.length]);
+
   const clearSearch = useCallback(() => {
     lastSearchRef.current = null;
     setHasSearched(false);
@@ -278,6 +358,8 @@ export default function App() {
     setMatchingZones([]);
     setSearchTotalMatches(0);
     setSearchTruncated(false);
+    setSearchHasMore(false);
+    setLoadingMore(false);
     setFocusedTombeId(null);
     setError(null);
   }, []);
@@ -495,6 +577,9 @@ export default function App() {
           matchingZones={matchingZones}
           searchTotalMatches={searchTotalMatches}
           searchTruncated={searchTruncated}
+          searchHasMore={searchHasMore}
+          loadingMore={loadingMore}
+          onLoadMore={loadMoreTombes}
           hasSearched={hasSearched}
           loading={loading}
           error={error}

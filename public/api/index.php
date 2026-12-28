@@ -67,6 +67,7 @@ if ($origin !== '' && ($sameOriginMatch || in_array($origin, ALLOWED_ORIGINS, tr
 
 header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+header('Access-Control-Expose-Headers: X-Total-Count, X-Limit, X-Offset');
 header('Access-Control-Max-Age: 86400');
 
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
@@ -1108,7 +1109,24 @@ try {
 
             $where = [];
             $params = [];
-            $reservedParams = ['table', 'action', 'limit', 'offset', 'order', 'dir', 'q', 'search', 'select'];
+            $reservedParams = [
+                'table',
+                'action',
+                'limit',
+                'offset',
+                'order',
+                'dir',
+                'q',
+                'search',
+                'select',
+                'nom',
+                'prenom',
+                'nom_variants',
+                'prenom_variants',
+                'carre',
+                'region',
+                'annee',
+            ];
 
             foreach ($_GET as $key => $val) {
                 if (in_array($key, $reservedParams, true)) {
@@ -1157,6 +1175,133 @@ try {
                 }
             }
 
+            // Filtres dédiés préparés SQL pour la recherche structurée de tombes
+            if ($table === 'tombes') {
+                $parseVariants = static function (string $primary, string $extraCsv): array {
+                    $candidates = [];
+                    if ($primary !== '') {
+                        $candidates[] = $primary;
+                    }
+                    if ($extraCsv !== '') {
+                        foreach (explode(',', $extraCsv) as $rawPart) {
+                            $trimmed = trim($rawPart);
+                            if ($trimmed !== '') {
+                                $candidates[] = truncateUtf8($trimmed, 80);
+                            }
+                        }
+                    }
+                    $unique = [];
+                    foreach ($candidates as $cand) {
+                        $key = function_exists('mb_strtolower') ? mb_strtolower($cand, 'UTF-8') : strtolower($cand);
+                        if (!isset($unique[$key])) {
+                            $unique[$key] = $cand;
+                        }
+                        if (count($unique) >= 8) {
+                            break;
+                        }
+                    }
+                    return array_values($unique);
+                };
+
+                $nomFilter = trim((string)($_GET['nom'] ?? ''));
+                $nomVariantsCsv = trim((string)($_GET['nom_variants'] ?? ''));
+                $nomTerms = $parseVariants($nomFilter, $nomVariantsCsv);
+                if (!empty($nomTerms)) {
+                    $nomCols = ['nom', 'nom_fr', 'nom_ar', 'nom_conjoint', 'nom_conjoint_fr', 'nom_conjoint_ar'];
+                    $orClauses = [];
+                    foreach ($nomTerms as $tIdx => $term) {
+                        $compact = preg_replace('/[\s\-_\']+/', '', $term);
+                        if (!is_string($compact) || $compact === '') {
+                            $compact = $term;
+                        }
+                        foreach ($nomCols as $cIdx => $col) {
+                            $pRaw = ':nom_r_' . $tIdx . '_' . $cIdx;
+                            $pCmp = ':nom_c_' . $tIdx . '_' . $cIdx;
+                            $params[$pRaw] = '%' . $term . '%';
+                            $params[$pCmp] = '%' . $compact . '%';
+                            $orClauses[] = '`' . $col . '` LIKE ' . $pRaw;
+                            $orClauses[] = "REPLACE(REPLACE(`" . $col . "`, ' ', ''), '-', '') LIKE " . $pCmp;
+                        }
+                    }
+                    $where[] = '(' . implode(' OR ', $orClauses) . ')';
+                }
+
+                $prenomFilter = trim((string)($_GET['prenom'] ?? ''));
+                $prenomVariantsCsv = trim((string)($_GET['prenom_variants'] ?? ''));
+                $prenomTerms = $parseVariants($prenomFilter, $prenomVariantsCsv);
+                if (!empty($prenomTerms)) {
+                    $prenomCols = ['prenom', 'prenom_fr', 'prenom_ar'];
+                    $orClauses = [];
+                    foreach ($prenomTerms as $tIdx => $term) {
+                        $compact = preg_replace('/[\s\-_\']+/', '', $term);
+                        if (!is_string($compact) || $compact === '') {
+                            $compact = $term;
+                        }
+                        foreach ($prenomCols as $cIdx => $col) {
+                            $pRaw = ':pre_r_' . $tIdx . '_' . $cIdx;
+                            $pCmp = ':pre_c_' . $tIdx . '_' . $cIdx;
+                            $params[$pRaw] = '%' . $term . '%';
+                            $params[$pCmp] = '%' . $compact . '%';
+                            $orClauses[] = '`' . $col . '` LIKE ' . $pRaw;
+                            $orClauses[] = "REPLACE(REPLACE(`" . $col . "`, ' ', ''), '-', '') LIKE " . $pCmp;
+                        }
+                    }
+                    $where[] = '(' . implode(' OR ', $orClauses) . ')';
+                }
+
+                $carreFilter = trim((string)($_GET['carre'] ?? ''));
+                if ($carreFilter !== '' && strtolower($carreFilter) !== 'all') {
+                    $cleanCarre = strStartsWith($carreFilter, 'ilike.')
+                        ? str_replace('*', '%', substr($carreFilter, 6))
+                        : (strStartsWith($carreFilter, 'eq.') ? substr($carreFilter, 3) : $carreFilter);
+                    if (!strContains($cleanCarre, '%')) {
+                        $cleanCarre = '%' . $cleanCarre . '%';
+                    }
+                    $params[':carre_f'] = $cleanCarre;
+                    $where[] = '`carre` LIKE :carre_f';
+                }
+
+                $regionFilter = trim((string)($_GET['region'] ?? ''));
+                if ($regionFilter !== '' && strtolower($regionFilter) !== 'all') {
+                    $params[':region_f'] = '%' . $regionFilter . '%';
+                    $where[] = '`region_carre` LIKE :region_f';
+                }
+
+                $anneeFilter = trim((string)($_GET['annee'] ?? ''));
+                if ($anneeFilter !== '' && strtolower($anneeFilter) !== 'all' && preg_match('/^(\d{4})$/', $anneeFilter, $ym)) {
+                    $yearVal = (int)$ym[1];
+                    if ($yearVal >= 1800 && $yearVal <= ((int)gmdate('Y') + 1)) {
+                        $params[':year_min'] = $yearVal - 2;
+                        $params[':year_max'] = $yearVal + 2;
+                        $where[] = "(`date_deces` IS NOT NULL AND `date_deces` != '' AND `date_deces` REGEXP '^[0-9]{4}' AND CAST(LEFT(TRIM(`date_deces`), 4) AS UNSIGNED) BETWEEN :year_min AND :year_max)";
+                    }
+                }
+            } else {
+                // Pour les autres tables, conserver la compatibilité sur carre si présent dans le schéma
+                foreach (['carre', 'region', 'annee', 'nom', 'prenom'] as $k) {
+                    if (isset($_GET[$k], $columns[$k]) && is_string($_GET[$k])) {
+                        $val = $_GET[$k];
+                        if (strStartsWith($val, 'ilike.')) {
+                            $needle = str_replace('*', '%', substr($val, 6));
+                            if (!strContains($needle, '%')) {
+                                $needle = '%' . $needle . '%';
+                            }
+                            $paramKey = ':o_' . count($params);
+                            $where[] = '`' . $k . '` LIKE ' . $paramKey;
+                            $params[$paramKey] = $needle;
+                        } else {
+                            $cleanVal = strStartsWith($val, 'eq.') ? substr($val, 3) : $val;
+                            $castVal = castInputValue($cleanVal, $columns[$k]);
+                            if ($castVal !== null) {
+                                $paramKey = ':o_' . count($params);
+                                $where[] = '`' . $k . '` = ' . $paramKey;
+                                $params[$paramKey] = $castVal;
+                            }
+                        }
+                    }
+                }
+            }
+
             // Recherche plein texte (?q=... ou ?search=...) sur les colonnes autorisées
             $q = trim((string)($_GET['q'] ?? $_GET['search'] ?? ''));
             if ($q !== '' && !empty($schema['search_columns'])) {
@@ -1174,10 +1319,15 @@ try {
                 $where[] = "`statut` != 'en_attente'";
             }
 
-            $sql = 'SELECT * FROM `' . $table . '`';
-            if (!empty($where)) {
-                $sql .= ' WHERE ' . implode(' AND ', $where);
-            }
+            $whereSql = !empty($where) ? ' WHERE ' . implode(' AND ', $where) : '';
+
+            // Comptage total serveur pour pagination (exposé via X-Total-Count)
+            $countSql = 'SELECT COUNT(*) FROM `' . $table . '`' . $whereSql;
+            $countStmt = $pdo->prepare($countSql);
+            $countStmt->execute($params);
+            $totalCount = (int)$countStmt->fetchColumn();
+
+            $sql = 'SELECT * FROM `' . $table . '`' . $whereSql;
 
             // Tri sécurisé (colonne dans la liste blanche)
             $orderParam = trim((string)($_GET['order'] ?? ''));
@@ -1208,6 +1358,10 @@ try {
             $formatted = array_map(static function (array $r) use ($schema): array {
                 return formatOutputRow($r, $schema);
             }, $rows);
+
+            header('X-Total-Count: ' . $totalCount);
+            header('X-Limit: ' . $limit);
+            header('X-Offset: ' . $offset);
 
             respond(200, $formatted);
         }

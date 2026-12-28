@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 
-export const CURRENT_APP_VERSION = 'v4.2.1';
+export const CURRENT_APP_VERSION = 'v4.3.0';
 const INSTALLED_BUILD_KEY = 'geocimetiere_installed_build';
 const DISMISSED_UPDATE_KEY = 'geocimetiere_dismissed_update_build';
 

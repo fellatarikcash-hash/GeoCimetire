@@ -33,6 +33,7 @@ import {
   GpsCalibrationPanel,
   type GpsCalibrationSnapshot,
 } from './GpsCalibrationPanel.tsx';
+import { QuickPhotoCapture } from './QuickPhotoCapture.tsx';
 
 interface ContributeFormProps {
   activeCemeteryId?: string;
@@ -98,6 +99,8 @@ export function ContributeForm({
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
   const [gpsSnapshot, setGpsSnapshot] = useState<GpsCalibrationSnapshot | null>(null);
   const [gpsManualOverride, setGpsManualOverride] = useState(false);
+  const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
+  const [autoGpsBusy, setAutoGpsBusy] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -253,6 +256,27 @@ export function ContributeForm({
     applyCoordinatesAndDetectZone(next.center[0], next.center[1], null, next);
   };
 
+  const triggerAutoGpsFromPhoto = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+    if (gpsAccuracy !== null && gpsAccuracy <= 10) return;
+    setAutoGpsBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGpsManualOverride(false);
+        applyCoordinatesAndDetectZone(
+          pos.coords.latitude,
+          pos.coords.longitude,
+          Math.round(pos.coords.accuracy),
+        );
+        setAutoGpsBusy(false);
+      },
+      () => {
+        setAutoGpsBusy(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 },
+    );
+  };
+
   const gpsTooImprecise = gpsAccuracy !== null && gpsAccuracy > 15;
   const gpsBlocksSubmit = Boolean(
     (gpsSnapshot &&
@@ -332,7 +356,7 @@ export function ContributeForm({
       latitude,
       longitude,
       gpsAccuracy: effectiveGpsAccuracy,
-      photoUrl: null,
+      photoUrl: photoDataUrl,
       notes: bi.notes,
       nonIdentifiee,
     };
@@ -360,7 +384,7 @@ export function ContributeForm({
         latitude: payload.latitude,
         longitude: payload.longitude,
         gpsAccuracy: payload.gpsAccuracy,
-        photoUrl: null,
+        photoUrl: photoDataUrl && photoDataUrl.length <= 60_000 ? photoDataUrl : null,
         notes: payload.notes,
         statut: 'en_attente',
         cibleTombeId: null,
@@ -406,6 +430,7 @@ export function ContributeForm({
     setGpsAccuracy(null);
     setGpsSnapshot(null);
     setGpsManualOverride(false);
+    setPhotoDataUrl(null);
     setCreatedResult(null);
     setSubmitError(null);
     setNearbyDuplicateWarning(null);
@@ -425,6 +450,7 @@ export function ContributeForm({
     setGpsAccuracy(null);
     setGpsSnapshot(null);
     setGpsManualOverride(false);
+    setPhotoDataUrl(null);
     setCreatedResult(null);
     setSubmitError(null);
     setNearbyDuplicateWarning(null);
@@ -536,6 +562,20 @@ export function ContributeForm({
         >
           {/* Left Column: Form Inputs */}
           <div className="lg:col-span-6 bg-white border border-[#E4E2DC] rounded-2xl p-5 sm:p-6 space-y-6">
+            {/* Quick Photo-First Capture with Auto GPS */}
+            <fieldset className="space-y-3">
+              <legend className="text-base font-semibold text-[#18181B] pb-2 border-b border-[#EFECE6] w-full">
+                {t('quickPhotoSectionTitle')}
+              </legend>
+              <QuickPhotoCapture
+                idPrefix="contrib"
+                photoDataUrl={photoDataUrl}
+                onChange={setPhotoDataUrl}
+                onAutoTriggerGps={triggerAutoGpsFromPhoto}
+                gpsBusy={autoGpsBusy}
+              />
+            </fieldset>
+
             {/* Section 1: Identité du défunt */}
             <fieldset className="space-y-4">
               <legend className="text-base font-semibold text-[#18181B] pb-2 border-b border-[#EFECE6] w-full">

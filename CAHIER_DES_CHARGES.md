@@ -1,8 +1,8 @@
-# Cahier des Charges & Spécifications Techniques — Version 4.2.1 (Stable)
+# Cahier des Charges & Spécifications Techniques — Version 4.3.0 (Stable)
 
 **Application Web (PWA) :** **Geo-Cimetière** (`جيو مقبرة`)  
 **Domaine de production :** `https://geocimetiere.org` (URL temporaire Icosnet : `https://197.140.11.9/~geocimet/`)  
-**Version stable de référence :** **`v4.2.1-stable`** — *28 décembre 2026*  
+**Version stable de référence :** **`v4.3.0-stable`** — *28 décembre 2026*  
 **Périmètre actif :** **Cimetière d'Aïn El Beïda** (Oran, Algérie — ~130 ha, **126 carrés officiels A / B / C** : Partie A 51, Partie B 35, Partie C 40, **4 parkings P1–P4**) · **7 autres cimetières d'Oran** référencés en mode *« Bientôt disponible / قريباً »*  
 **Conformité légale :** Loi algérienne n° 18-07 relative à la protection des données à caractère personnel  
 **Architecture :** SPA React 19 + Vite 8 + PWA (Workbox, `registerType: 'prompt'`) + **API REST PHP 7.4.33+ / 8.x (PDO)** + **MySQL / MariaDB (`geocimet_db`)** *(sans Node.js ni Supabase en production)*  
@@ -11,6 +11,22 @@
 ---
 
 ## Journal des Modifications (Changelog)
+
+- **Version 4.3.0-stable (28 décembre 2026) — Guidage vocal FR/AR, ajout photo-first avec GPS auto & pagination SQL côté serveur** :
+  - **Guidage piéton vocal pas-à-pas en français et arabe (`useVoiceGuidance.ts`, `CemeteryMap.tsx`)** :
+    - Nouveau hook `src/hooks/useVoiceGuidance.ts` basé sur l'API Web Speech (`window.speechSynthesis`) avec sélection automatique des voix `fr-FR` / `ar-DZ` (fallback `ar-SA`/`ar`), arrêt propre (`cancel()`) à l'arrêt du guidage ou au démontage, et repli gracieux si le navigateur ne supporte pas la synthèse vocale.
+    - Contrôles tactiles accessibles (≥ 42 px) dans le bandeau de guidage : bouton **Activer / Couper la voix** (`aria-pressed`, déblocage iOS Safari au premier tap) et bouton **Répéter / إعادة**.
+    - Annonces automatiques des transitions clés (départ, progression ≥ 25 m ou changement de cap, approche `≤ 18 m`, arrivée `≤ 8 m`) incluant le carré et le repère visuel.
+  - **Ajout rapide par photo avec GPS automatique (`QuickPhotoCapture.tsx`, `QuickContributePanel.tsx`, `ContributeForm.tsx`)** :
+    - Composant réutilisable `src/components/QuickPhotoCapture.tsx` avec prise de vue caméra native (`capture="environment"`), compression locale (`compressImageToDataUrl`, ≤ 1080 px, JPEG), aperçu immédiat et boutons **Reprendre / Retirer**.
+    - Déclenchement automatique de la géolocalisation GPS haute précision et de la détection du carré/secteur dès la capture d'une photo (en mode carte rapide Étapes 1 et 3 ainsi qu'en tête du formulaire complet).
+    - Téléversement automatique via `/api/index.php?action=upload` en ligne et sauvegarde locale sécurisée hors-ligne ; `src/devApiPlugin.ts` gère désormais l'enregistrement multipart local sécurisé dans `public/uploads/`.
+  - **Recherche et pagination SQL côté serveur PHP 7.4+ (`public/api/index.php`, `src/devApiPlugin.ts`, `src/lib/phpApi.ts`, `src/App.tsx`, `src/components/PublicExplorer.tsx`)** :
+    - En-têtes CORS exposés : `Access-Control-Expose-Headers: X-Total-Count, X-Limit, X-Offset`.
+    - Filtres SQL préparés PDO à marqueurs uniques (compatibles `ATTR_EMULATE_PREPARES = false` et PHP 7.4.33+) pour `nom` / `nom_variants` (multi-colonnes FR/AR + conjoint + insensible aux espaces/tirets), `prenom` / `prenom_variants`, `carre`, `region` et `annee` (±2 ans sur `date_deces`).
+    - Requête `SELECT COUNT(*)` exécutée avec les mêmes filtres (et masquage anonyme `statut != 'en_attente'`) retournant `X-Total-Count`, `X-Limit` et `X-Offset`.
+    - Frontend paginé par tranches de 30 fiches (`fetchPublicTombesPaginated`) avec bouton accessible **« Afficher plus de résultats (X / Y) »** et maintien complet du secours hors-ligne.
+  - **Alignement de version** : `public/version.json`, `CURRENT_APP_VERSION` (`src/hooks/useAppUpdate.ts`) et `pwaAppUpToDate` (`src/lib/i18n.tsx`) alignés sur **`4.3.0` / `v4.3.0`**.
 
 - **Version 4.2.1-stable (28 décembre 2026) — Fluidité mobile, résilience aperçu/hors-ligne & notifications de mise à jour PWA** :
   - **Affinage CSS & animations tactiles mobiles (vue d'exploration)** :
@@ -188,10 +204,13 @@ Les **10 tables InnoDB** en `utf8mb4_unicode_ci` (`SET time_zone = '+00:00'`) :
 - **REQ-26** : **Journal d'audit (`admin_audit_logs`)** traçant les actions de modération et demandes Loi n° 18-07.
 - **REQ-27** : **Diagnostic complet (`/api/diagnostic.php` + `/api/healthcheck.php` temporaire)** vérifiant PHP 7.4+/extensions, PDO, `utf8mb4`, les 10 tables, toutes les colonnes attendues, `/uploads/` et cycle CRUD transactionnel `ROLLBACK`.
 
-### Module 5 : Fluidité Mobile, Mises à Jour PWA & Aperçu Local (REQ-30 à REQ-32)
+### Module 5 : Fluidité Mobile, Mises à Jour PWA, Guidage Vocal, Photo-First & Pagination SQL (REQ-30 à REQ-35)
 - **REQ-30** : **Fluidité & animations tactiles mobiles** : transitions GPU (`animate-sheet-slide-up`, `animate-panel-enter`, `animate-banner-in`), `.touch-manipulation`, `.momentum-scroll`, barre Liste/Carte *sticky* floutée, volets coulissants avec poignée de préhension et respect de `prefers-reduced-motion`.
 - **REQ-31** : **Notification & vérification des mises à jour PWA** : contrôle croisé Service Worker (`registerType: 'prompt'`) et `/version.json` (`no-store`) au démarrage, retour en ligne, retour au premier plan, toutes les 45 min et en mode manuel (*TopBar* + *GlobalFooter*), bannière bilingue FR/AR *« Mettre à jour maintenant »* / *« Plus tard »*.
 - **REQ-32** : **Résilience aperçu sans PHP & secours hors-ligne** : middleware dev/preview `src/devApiPlugin.ts` servant les données JSON locales sur `/api/*` (jamais embarqué dans `dist/`), détection des réponses PHP brutes dans `phpApi.ts`, et intégration des 3 fiches authentiques (`initialTombes.ts`) au secours hors-ligne.
+- **REQ-33** : **Guidage piéton vocal bilingue FR/AR (`useVoiceGuidance.ts`)** : synthèse vocale pas-à-pas (distance, cap cardinal, accès recommandé, approche `≤ 18 m`, arrivée `≤ 8 m`, repère visuel) avec bouton d'activation/coupure et répétition à la demande.
+- **REQ-34** : **Ajout rapide photo-first avec GPS automatique (`QuickPhotoCapture.tsx`)** : capture caméra native (`capture="environment"`), compression locale JPEG ≤ 1080 px, aperçu avec reprise/suppression, déclenchement automatique du GPS et détection du carré/secteur, et téléversement via `/api/index.php?action=upload`.
+- **REQ-35** : **Recherche & pagination SQL côté serveur PHP** : requêtes PDO préparées à marqueurs uniques (`nom`/`nom_variants`, `prenom`/`prenom_variants`, `carre`, `region`, `annee` ±2 ans), comptage `SELECT COUNT(*)` exposé via `X-Total-Count`, `X-Limit`, `X-Offset`, et chargement progressif par tranches de 30 résultats.
 
 ---
 
@@ -210,7 +229,7 @@ Les **10 tables InnoDB** en `utf8mb4_unicode_ci` (`SET time_zone = '+00:00'`) :
 
 ---
 
-## 6. Critères d'Acceptation (AC-01 à AC-26)
+## 6. Critères d'Acceptation (AC-01 à AC-29)
 
 | ID | Critère de Validation | Statut |
 | :--- | :--- | :---: |
@@ -226,6 +245,9 @@ Les **10 tables InnoDB** en `utf8mb4_unicode_ci` (`SET time_zone = '+00:00'`) :
 | **AC-24** | Saisie en série dans le même carré, sépultures de la même famille et vérification anti-double-clic + dates cohérentes sur tous les formulaires. | Validé |
 | **AC-25** | Animations mobiles fluides (`animate-sheet-slide-up`, `animate-panel-enter`, `animate-banner-in`, `momentum-scroll`, `touch-manipulation`) respectant `prefers-reduced-motion`. | Validé |
 | **AC-26** | Notification & vérification manuelle/automatique des mises à jour PWA (`registerType: 'prompt'` + `/version.json`), relais JSON dev/preview (`devApiPlugin.ts`) et détection des scripts PHP bruts. | Validé |
+| **AC-27** | Guidage vocal piéton FR/AR (`useVoiceGuidance.ts`) avec activation/coupure, répétition, annonces approche/arrivée et arrêt propre. | Validé |
+| **AC-28** | Ajout rapide photo-first (`QuickPhotoCapture.tsx`) compressant l'image localement, déclenchant automatiquement le GPS et téléversant via `/api/index.php?action=upload`. | Validé |
+| **AC-29** | Recherche & pagination SQL côté serveur PHP 7.4+ avec en-têtes `X-Total-Count`, `X-Limit`, `X-Offset` exposés en CORS et bouton *« Afficher plus de résultats (X / Y) »*. | Validé |
 
 ---
-*Fin du Cahier des Charges v4.2.1-stable — Geo-Cimetière (`https://geocimetiere.org`)*
+*Fin du Cahier des Charges v4.3.0-stable — Geo-Cimetière (`https://geocimetiere.org`)*

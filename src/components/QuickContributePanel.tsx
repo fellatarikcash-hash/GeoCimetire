@@ -31,6 +31,7 @@ import {
   GpsCalibrationPanel,
   type GpsCalibrationSnapshot,
 } from './GpsCalibrationPanel.tsx';
+import { QuickPhotoCapture } from './QuickPhotoCapture.tsx';
 
 export interface DraftPin {
   lat: number;
@@ -111,6 +112,7 @@ export function QuickContributePanel({
   const [secteur, setSecteur] = useState<string>(REGION_BASE_OPTIONS[0]);
   const [allee, setAllee] = useState<string>('Allée 1');
   const [gpsSnapshot, setGpsSnapshot] = useState<GpsCalibrationSnapshot | null>(null);
+  const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [savedResult, setSavedResult] = useState<{
@@ -216,7 +218,7 @@ export function QuickContributePanel({
       latitude: draftPin.lat,
       longitude: draftPin.lng,
       gpsAccuracy: effectiveGpsAccuracy,
-      photoUrl: null,
+      photoUrl: photoDataUrl,
       notes: bi.notes,
       nonIdentifiee: effectiveUnnamed,
       cibleTombeId: targetUnnamedTombe?.id ?? null,
@@ -245,7 +247,7 @@ export function QuickContributePanel({
         latitude: payload.latitude,
         longitude: payload.longitude,
         gpsAccuracy: payload.gpsAccuracy,
-        photoUrl: null,
+        photoUrl: photoDataUrl && photoDataUrl.length <= 60_000 ? photoDataUrl : null,
         notes: payload.notes,
         statut: 'en_attente',
         cibleTombeId: payload.cibleTombeId,
@@ -342,6 +344,7 @@ export function QuickContributePanel({
     setDateNaissance('');
     setDateDeces('');
     setGpsSnapshot(null);
+    setPhotoDataUrl(null);
     setSubmitError(null);
     setSavedResult(null);
     onAddAnotherInSameCarre();
@@ -442,6 +445,18 @@ export function QuickContributePanel({
               Beïda. La carte zoomera automatiquement en vue satellite sur ce carré pour vous
               permettre de pointer la tombe avec précision.
             </p>
+            <QuickPhotoCapture
+              compact
+              idPrefix={`${idPrefix}-step1`}
+              photoDataUrl={photoDataUrl}
+              onChange={setPhotoDataUrl}
+              onAutoTriggerGps={() => {
+                if (!draftPin || draftPin.accuracy === null || draftPin.accuracy > 10) {
+                  onUseGps();
+                }
+              }}
+              gpsBusy={gpsLoading}
+            />
             <button
               type="button"
               onClick={onUseGps}
@@ -570,6 +585,19 @@ export function QuickContributePanel({
                 </p>
               )}
             </div>
+
+            <QuickPhotoCapture
+              compact
+              idPrefix={`${idPrefix}-step3`}
+              photoDataUrl={photoDataUrl}
+              onChange={setPhotoDataUrl}
+              onAutoTriggerGps={() => {
+                if (!draftPin || draftPin.accuracy === null || draftPin.accuracy > 10) {
+                  onUseGps();
+                }
+              }}
+              gpsBusy={gpsLoading}
+            />
 
             {targetUnnamedTombe ? (
               <div className="p-2.5 rounded-xl bg-[#FEF3C7]/60 border border-[#D97706]/35 flex items-start justify-between gap-2 text-xs text-[#92400E]">

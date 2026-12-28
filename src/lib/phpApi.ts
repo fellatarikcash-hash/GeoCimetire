@@ -20,7 +20,14 @@ import type {
 } from '../types.ts';
 import { authFetch } from './firebase.ts';
 import { extractYear, haversineMeters } from './geo.ts';
-import { evaluateTombeSearchMatch, hasArabicScript, normalizeLatin } from './phonetic.ts';
+import {
+  autoTransliterateToArabic,
+  evaluateTombeSearchMatch,
+  hasArabicScript,
+  normalizeArabic,
+  normalizeLatin,
+  transliterateArabicToLatin,
+} from './phonetic.ts';
 
 function resolvePhpApiBase(): string {
   if (typeof window !== 'undefined') {
@@ -557,26 +564,91 @@ export async function fetchLandmarksAndAlleys(): Promise<{
   };
 }
 
-export async function fetchPublicTombes(
-  filters: {
-    id?: string;
-    nom?: string;
-    prenom?: string;
-    carre?: string;
-    region?: string;
-    annee?: string;
-    statut?: string;
-    cimetiereId?: string;
-  } = {},
-  options: { signal?: AbortSignal } = {},
-): Promise<Tombe[]> {
+export interface PublicTombeFilters {
+  id?: string;
+  nom?: string;
+  prenom?: string;
+  carre?: string;
+  region?: string;
+  annee?: string;
+  statut?: string;
+  cimetiereId?: string;
+}
+
+export interface PaginatedTombesResult {
+  items: Tombe[];
+  total: number;
+  limit: number;
+  offset: number;
+  hasMore: boolean;
+}
+
+function buildSqlSearchVariants(rawInput: string): string[] {
+  const clean = rawInput.trim();
+  if (!clean) return [];
+  const out = new Set<string>();
+  out.add(clean);
+  if (hasArabicScript(clean)) {
+    const arNorm = normalizeArabic(clean);
+    if (arNorm) out.add(arNorm);
+    const latin = transliterateArabicToLatin(clean).trim();
+    if (latin) out.add(latin);
+  } else {
+    const latNorm = normalizeLatin(clean);
+    if (latNorm) out.add(latNorm);
+    const ar = autoTransliterateToArabic(clean).trim();
+    if (ar) {
+      out.add(ar);
+      const arNorm = normalizeArabic(ar);
+      if (arNorm) out.add(arNorm);
+    }
+  }
+  return Array.from(out).slice(0, 8);
+}
+
+export async function fetchPublicTombesPaginated(
+  filters: PublicTombeFilters = {},
+  options: { signal?: AbortSignal; limit?: number; offset?: number } = {},
+): Promise<PaginatedTombesResult> {
+  const limit = Math.max(1, Math.min(1000, options.limit ?? 30));
+  const offset = Math.max(0, options.offset ?? 0);
+
   const params: Record<string, string | number> = {
-    limit: 1000,
+    limit,
+    offset,
     order: 'date_ajout.desc',
   };
   if (filters.id) params.id = filters.id;
   if (filters.statut) params.statut = filters.statut;
   if (filters.cimetiereId) params.cimetiere_id = filters.cimetiereId;
+
+  const cleanNom = filters.nom?.trim();
+  if (cleanNom) {
+    params.nom = cleanNom;
+    const variants = buildSqlSearchVariants(cleanNom);
+    if (variants.length > 1) {
+      params.nom_variants = variants.join(',');
+    }
+  }
+
+  const cleanPrenom = filters.prenom?.trim();
+  if (cleanPrenom) {
+    params.prenom = cleanPrenom;
+    const variants = buildSqlSearchVariants(cleanPrenom);
+    if (variants.length > 1) {
+      params.prenom_variants = variants.join(',');
+    }
+  }
+
+  if (filters.carre && filters.carre.trim() && filters.carre !== 'all') {
+    params.carre = filters.carre.trim();
+  }
+  if (filters.region && filters.region.trim() && filters.region !== 'all') {
+    params.region = filters.region.trim();
+  }
+  if (filters.annee && filters.annee.trim() && filters.annee !== 'all') {
+    params.annee = filters.annee.trim();
+  }
 
   const res = await fetch(phpTableUrl('tombes', params), { signal: options.signal });
   if (!res.ok) {
@@ -586,36 +658,68 @@ export async function fetchPublicTombes(
     res,
     'Impossible de charger les fiches.',
   );
-  if (!Array.isArray(rows)) return [];
+  if (!Array.isArray(rows)) {
+    return { items: [], total: 0, limit, offset, hasMore: false };
+  }
+
+  const headerTotal = res.headers.get('X-Total-Count');
+  const parsedTotal = headerTotal !== null ? Number.parseInt(headerTotal, 10) : NaN;
+  const serverTotal = Number.isFinite(parsedTotal) && parsedTotal >= 0 ? parsedTotal : offset + rows.length;
+
   let items = rows.map(mapRowToTombe);
 
   if (filters.id) {
-    return items.filter((t) => t.id === filters.id);
+    items = items.filter((t) => t.id === filters.id);
+    return {
+      items,
+      total: items.length,
+      limit,
+      offset: 0,
+      hasMore: false,
+    };
   }
 
-  const hasCriteria =
-    Boolean(filters.nom?.trim()) ||
-    Boolean(filters.prenom?.trim()) ||
-    Boolean(filters.carre?.trim()) ||
-    Boolean(filters.region?.trim()) ||
-    Boolean(filters.annee?.trim());
+  const hasCriteria = Boolean(
+    cleanNom ||
+      cleanPrenom ||
+      (filters.carre && filters.carre !== 'all') ||
+      (filters.region && filters.region !== 'all') ||
+      (filters.annee && filters.annee !== 'all'),
+  );
 
-  if (!hasCriteria) {
-    return items;
-  }
-
-  items = items.filter((item) => {
-    const match = evaluateTombeSearchMatch(item, {
-      nom: filters.nom ?? '',
-      prenom: filters.prenom,
-      carre: filters.carre,
-      region: filters.region,
-      annee: filters.annee,
+  if (hasCriteria) {
+    // Annotate matchedViaSpouse flag accurately on server-filtered results
+    items = items.map((item) => {
+      const match = evaluateTombeSearchMatch(item, {
+        nom: cleanNom ?? '',
+        prenom: cleanPrenom,
+        carre: filters.carre,
+        region: filters.region,
+        annee: filters.annee,
+      });
+      return match.matched ? { ...item, matchedViaSpouse: match.matchedViaSpouse } : item;
     });
-    return match.matched;
-  });
+  }
 
-  return items;
+  return {
+    items,
+    total: serverTotal,
+    limit,
+    offset,
+    hasMore: offset + rows.length < serverTotal,
+  };
+}
+
+export async function fetchPublicTombes(
+  filters: PublicTombeFilters = {},
+  options: { signal?: AbortSignal } = {},
+): Promise<Tombe[]> {
+  const res = await fetchPublicTombesPaginated(filters, {
+    signal: options.signal,
+    limit: 1000,
+    offset: 0,
+  });
+  return res.items;
 }
 
 export async function createPublicTombe(

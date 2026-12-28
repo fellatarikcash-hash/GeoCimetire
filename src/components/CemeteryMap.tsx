@@ -16,7 +16,10 @@ import {
   Moon,
   Navigation,
   Plus,
+  RotateCcw,
   SlidersHorizontal,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import {
@@ -66,6 +69,7 @@ import {
 } from '../lib/geo.ts';
 import { useI18n } from '../lib/i18n.tsx';
 import { useCompassHeading } from '../lib/useCompassHeading.ts';
+import { useVoiceGuidance } from '../hooks/useVoiceGuidance.ts';
 import { getBilingualDisplayParts } from '../lib/phonetic.ts';
 import {
   isFullMapPreloaded,
@@ -447,10 +451,20 @@ export function CemeteryMap({
   const [guidanceOriginId, setGuidanceOriginId] = useState<string>('gps');
   const [showGuidanceSteps, setShowGuidanceSteps] = useState(false);
   const cumulativeArrowDegRef = useRef<number | null>(null);
+  const voiceGuidance = useVoiceGuidance(lang);
+  const lastVoicePhaseRef = useRef<'none' | 'travel' | 'approaching' | 'arrived'>('none');
+  const lastVoiceDistRef = useRef<number | null>(null);
+  const lastVoiceBearingRef = useRef<string>('');
 
   useEffect(() => {
     setGuidanceOriginId('gps');
     setShowGuidanceSteps(false);
+    lastVoicePhaseRef.current = 'none';
+    lastVoiceDistRef.current = null;
+    lastVoiceBearingRef.current = '';
+    if (!guidanceActive) {
+      voiceGuidance.stop();
+    }
   }, [selectedTombe?.id, guidanceActive]);
 
   const guidanceOriginPresets = useMemo(() => {
@@ -1619,6 +1633,87 @@ export function CemeteryMap({
     };
   }, [guidanceActive, contributeMode, effectiveGuidanceOrigin, selectedTombe, computedGuidanceRoute, compass.headingDeg, lang]);
 
+  const voiceInstructionText = useMemo(() => {
+    if (!guidanceActive || contributeMode || !selectedTombe || !compassGuidance || routeDistanceMeters === null) {
+      return '';
+    }
+    const tombVisualNote =
+      (lang === 'ar' ? selectedTombe.notesAr : selectedTombe.notesFr) ||
+      selectedTombe.notesFr ||
+      selectedTombe.notesAr ||
+      selectedTombe.notes ||
+      '';
+    const roundedDist = Math.max(1, Math.round(routeDistanceMeters));
+    const roundedDirect = Math.max(1, Math.round(compassGuidance.directMetersToGrave));
+    const carreSpoken = formatZone(selectedTombe.carre);
+
+    if (compassGuidance.isArrived) {
+      const base =
+        lang === 'ar'
+          ? `لقد وصلت بالقرب من القبر في ${carreSpoken}. تفقّد محيطك ضمن بضعة أمتار.`
+          : `Vous êtes arrivé près de la sépulture dans ${carreSpoken}. Regardez autour de vous dans ce rayon de quelques mètres.`;
+      return tombVisualNote
+        ? lang === 'ar'
+          ? `${base} معلم بصري: ${tombVisualNote}.`
+          : `${base} Repère visuel : ${tombVisualNote}.`
+        : base;
+    }
+
+    if (compassGuidance.isApproaching) {
+      const base =
+        lang === 'ar'
+          ? `أنت قريب جدًا. بقي ${roundedDirect} متر باتجاه ${compassGuidance.bearingLabel} نحو القبر في ${carreSpoken}.`
+          : `Vous approchez. Encore ${roundedDirect} mètres direction ${compassGuidance.bearingLabel} vers la sépulture dans ${carreSpoken}.`;
+      return tombVisualNote
+        ? lang === 'ar'
+          ? `${base} معلم بصري: ${tombVisualNote}.`
+          : `${base} Repère visuel : ${tombVisualNote}.`
+        : base;
+    }
+
+    if (compassGuidance.isAccessTarget) {
+      return lang === 'ar'
+        ? `على بُعد ${roundedDist} متر. اتجه نحو ${compassGuidance.bearingLabel} إلى نقطة الوصول ${compassGuidance.accessLabel} المؤدية إلى ${carreSpoken}.`
+        : `À ${roundedDist} mètres. Dirigez-vous vers ${compassGuidance.bearingLabel}, en direction de l'accès ${compassGuidance.accessLabel} pour rejoindre ${carreSpoken}.`;
+    }
+
+    return lang === 'ar'
+      ? `على بُعد ${roundedDist} متر. اتجه نحو ${compassGuidance.bearingLabel} مباشرة نحو القبر في ${carreSpoken}.`
+      : `À ${roundedDist} mètres. Dirigez-vous vers ${compassGuidance.bearingLabel} en direction de la sépulture dans ${carreSpoken}.`;
+  }, [compassGuidance, contributeMode, formatZone, guidanceActive, lang, routeDistanceMeters, selectedTombe]);
+
+  useEffect(() => {
+    if (!guidanceActive || contributeMode || !compassGuidance || !voiceInstructionText) {
+      if (!guidanceActive || contributeMode) {
+        voiceGuidance.stop();
+      }
+      return;
+    }
+    if (!voiceGuidance.enabled) return;
+
+    const phase: 'travel' | 'approaching' | 'arrived' = compassGuidance.isArrived
+      ? 'arrived'
+      : compassGuidance.isApproaching
+        ? 'approaching'
+        : 'travel';
+
+    const distNow = routeDistanceMeters ?? compassGuidance.directMetersToGrave;
+    const prevPhase = lastVoicePhaseRef.current;
+    const prevDist = lastVoiceDistRef.current;
+    const prevBearing = lastVoiceBearingRef.current;
+
+    const phaseChanged = phase !== prevPhase;
+    const movedEnough = prevDist === null || Math.abs(distNow - prevDist) >= 25;
+    const bearingChanged = prevBearing !== '' && prevBearing !== compassGuidance.bearingLabel && (prevDist === null || Math.abs(distNow - prevDist) >= 12);
+
+    if (phaseChanged || movedEnough || bearingChanged) {
+      voiceGuidance.speak(voiceInstructionText, { force: phaseChanged && phase !== 'travel' });
+      lastVoicePhaseRef.current = phase;
+      lastVoiceDistRef.current = distNow;
+      lastVoiceBearingRef.current = compassGuidance.bearingLabel;
+    }
+  }, [compassGuidance, contributeMode, guidanceActive, routeDistanceMeters, voiceGuidance, voiceInstructionText]);
+
   const handleFitGuidanceRoute = () => {
     if (!mapRef.current || !selectedTombe || !effectiveGuidanceOrigin) return;
     const bounds = L.latLngBounds(
@@ -2122,14 +2217,41 @@ export function CemeteryMap({
                   </p>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={onStopGuidance}
-                className="p-2 text-[#52525B] hover:text-[#18181B] rounded-lg hover:bg-[#F4F3EE] min-h-[42px] min-w-[42px] flex items-center justify-center shrink-0 cursor-pointer transition-transform duration-150 active:scale-90"
-                aria-label={t('stopGuidanceBtn')}
-              >
-                <X className="w-5 h-5" aria-hidden="true" />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                {voiceGuidance.isSupported && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      voiceGuidance.toggleEnabled(voiceInstructionText);
+                    }}
+                    className={`p-2 rounded-lg min-h-[42px] min-w-[42px] flex items-center justify-center shrink-0 cursor-pointer transition-all duration-150 active:scale-90 touch-manipulation border ${
+                      voiceGuidance.enabled
+                        ? 'bg-[#14532D] text-white border-[#14532D] shadow-sm'
+                        : 'bg-[#F7F6F2] text-[#27272A] border-[#D4D0C5] hover:bg-[#EFECE6]'
+                    }`}
+                    aria-label={voiceGuidance.enabled ? t('voiceGuidanceMuteBtn') : t('voiceGuidanceEnableBtn')}
+                    aria-pressed={voiceGuidance.enabled}
+                    title={voiceGuidance.enabled ? t('voiceGuidanceMuteBtn') : t('voiceGuidanceEnableBtn')}
+                  >
+                    {voiceGuidance.enabled ? (
+                      <Volume2 className={`w-5 h-5 ${voiceGuidance.isSpeaking ? 'animate-pulse' : ''}`} aria-hidden="true" />
+                    ) : (
+                      <VolumeX className="w-5 h-5" aria-hidden="true" />
+                    )}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    voiceGuidance.stop();
+                    onStopGuidance();
+                  }}
+                  className="p-2 text-[#52525B] hover:text-[#18181B] rounded-lg hover:bg-[#F4F3EE] min-h-[42px] min-w-[42px] flex items-center justify-center shrink-0 cursor-pointer transition-transform duration-150 active:scale-90"
+                  aria-label={t('stopGuidanceBtn')}
+                >
+                  <X className="w-5 h-5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             {/* Origin Selector: Live GPS or Parking P1-P4 / Entrances */}
@@ -2383,16 +2505,30 @@ export function CemeteryMap({
             </div>
 
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-              {effectiveGuidanceOrigin && (
-                <button
-                  type="button"
-                  onClick={handleFitGuidanceRoute}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18181B] bg-[#F4F3EE] hover:bg-[#E4E2DC] px-2.5 py-1.5 rounded-lg cursor-pointer"
-                >
-                  <Maximize2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{t('guidanceFitRouteBtn')}</span>
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {effectiveGuidanceOrigin && (
+                  <button
+                    type="button"
+                    onClick={handleFitGuidanceRoute}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18181B] bg-[#F4F3EE] hover:bg-[#E4E2DC] px-2.5 py-2 rounded-lg min-h-[38px] cursor-pointer transition-transform active:scale-95 touch-manipulation"
+                  >
+                    <Maximize2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t('guidanceFitRouteBtn')}</span>
+                  </button>
+                )}
+                {voiceGuidance.isSupported && voiceInstructionText && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      voiceGuidance.speak(voiceInstructionText, { force: true });
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#14532D] bg-[#14532D]/10 hover:bg-[#14532D]/15 border border-[#14532D]/25 px-2.5 py-2 rounded-lg min-h-[38px] cursor-pointer transition-transform active:scale-95 touch-manipulation"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t('voiceGuidanceRepeatBtn')}</span>
+                  </button>
+                )}
+              </div>
               <a
                 href={buildGoogleMapsWalkingUrl(selectedTombe.latitude, selectedTombe.longitude)}
                 target="_blank"
